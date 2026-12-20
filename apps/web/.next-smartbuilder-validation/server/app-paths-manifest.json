@@ -1,0 +1,10 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/api/v1/[...path]/route": "app/api/v1/[...path]/route.js",
+  "/forgot-password/page": "app/forgot-password/page.js",
+  "/sign-in/page": "app/sign-in/page.js",
+  "/reset-password/page": "app/reset-password/page.js",
+  "/sign-up/page": "app/sign-up/page.js",
+  "/page": "app/page.js"
+}

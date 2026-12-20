@@ -1,0 +1,199 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { SectionPage } from './components/section-page'
+import { backend, Build, buildTargetLabel, UnauthorizedError, User, Workspace } from '../lib/api'
+import './section-pages.css'
+import './cicd-flow.css'
+import './build-details.css'
+import './project-details.css'
+import {
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, Check, ChevronDown,
+  CircleHelp, Clock3, Command, Cpu, ExternalLink, GitBranch, GitCommitHorizontal,
+  Layers3, LayoutDashboard, LogOut, Menu, MoreHorizontal, Plus, Search,
+  Building2, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserPlus, X, Zap,
+} from 'lucide-react'
+
+const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Deployments', 'Settings', 'Members', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
+
+function StatusPill({ status }: { status: Build['status'] }) {
+  return <span className={`status-pill status-${status.toLowerCase()}`}><span className="status-dot" />{status}</span>
+}
+
+function initials(name: string) { return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() }
+
+function WorkspaceLoadingSkeleton() {
+  return <div className="app-shell workspace-loading-skeleton" aria-busy="true" aria-label="Loading workspace">
+    <aside className="sidebar skeleton-sidebar">
+      <div className="brand-row"><div className="brand-mark"><Command size={18} /></div><span className="brand-name">smart<span>builder</span></span></div>
+      <div className="skeleton-workspace-card"><span className="skeleton-shimmer skeleton-square" /><span className="skeleton-stack"><i className="skeleton-shimmer skeleton-line skeleton-line-medium" /><i className="skeleton-shimmer skeleton-line skeleton-line-short" /></span></div>
+      <div className="skeleton-nav">
+        {[4, 2, 1].map((count, groupIndex) => <div className="skeleton-nav-group" key={groupIndex}>
+          <i className="skeleton-shimmer skeleton-line skeleton-line-label" />
+          {Array.from({ length: count }, (_, index) => <div className="skeleton-nav-row" key={index}><i className="skeleton-shimmer skeleton-nav-icon" /><i className="skeleton-shimmer skeleton-line skeleton-line-nav" /></div>)}
+        </div>)}
+      </div>
+      <div className="skeleton-sidebar-bottom"><div className="skeleton-shimmer skeleton-usage" /><div className="skeleton-profile"><i className="skeleton-shimmer skeleton-avatar" /><span className="skeleton-stack"><i className="skeleton-shimmer skeleton-line skeleton-line-medium" /><i className="skeleton-shimmer skeleton-line skeleton-line-short" /></span></div></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar skeleton-topbar"><div className="skeleton-topbar-left"><i className="skeleton-shimmer skeleton-line skeleton-breadcrumb" /><i className="skeleton-shimmer skeleton-line skeleton-breadcrumb-current" /></div><div className="skeleton-topbar-actions"><i className="skeleton-shimmer skeleton-search" /><i className="skeleton-shimmer skeleton-topbar-icon" /><i className="skeleton-shimmer skeleton-topbar-icon" /></div></header>
+      <div className="content-wrap skeleton-content">
+        <section className="skeleton-page-heading"><i className="skeleton-shimmer skeleton-line skeleton-eyebrow" /><i className="skeleton-shimmer skeleton-line skeleton-title" /><i className="skeleton-shimmer skeleton-line skeleton-copy" /></section>
+        <div className="skeleton-setup-layout">
+          <section className="skeleton-panel skeleton-checklist-panel">
+            <div className="skeleton-panel-heading"><i className="skeleton-shimmer skeleton-line skeleton-heading-line" /><i className="skeleton-shimmer skeleton-line skeleton-copy" /></div>
+            {[0, 1, 2].map((step) => <div className="skeleton-step" key={step}><i className="skeleton-shimmer skeleton-step-number" /><span className="skeleton-stack"><i className="skeleton-shimmer skeleton-line skeleton-step-title" /><i className="skeleton-shimmer skeleton-line skeleton-step-copy" />{step < 2 && <i className="skeleton-shimmer skeleton-step-action" />}</span></div>)}
+          </section>
+          <section className="skeleton-panel skeleton-form-panel">
+            <i className="skeleton-shimmer skeleton-line skeleton-heading-line" /><i className="skeleton-shimmer skeleton-line skeleton-form-copy" />
+            {[0, 1, 2, 3].map((field) => <div className="skeleton-field" key={field}><i className="skeleton-shimmer skeleton-line skeleton-field-label" /><i className="skeleton-shimmer skeleton-input" /></div>)}
+            <div className="skeleton-form-actions"><i className="skeleton-shimmer skeleton-button skeleton-button-small" /><i className="skeleton-shimmer skeleton-button skeleton-button-primary" /></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <span className="sr-only">Loading workspace</span>
+  </div>
+}
+
+function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onSignOut }: { active: string; user: User; workspace: Workspace; onNavigate: (label: string) => void; mobileOpen: boolean; onClose: () => void; onSignOut: () => void }) {
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
+  const workspaceMenuRef = useRef<HTMLDivElement>(null)
+  const navGroups = [
+    { title: 'WORKSPACE', items: [{ label: 'Overview', icon: LayoutDashboard }, { label: 'Projects', icon: Layers3, count: String(workspace.projects.length) }, { label: 'Builds', icon: Activity }, { label: 'Workflows', icon: GitBranch }] },
+    { title: 'DELIVERY', items: [{ label: 'Artifacts', icon: Box }, { label: 'Deployments', icon: ArrowUpRight }] },
+  ]
+  const percent = Math.min(100, Math.round(workspace.used_minutes / Math.max(1, workspace.total_minutes) * 100))
+  useEffect(() => {
+    if (!workspaceMenuOpen) return
+    function closeMenu(event: PointerEvent) {
+      if (!workspaceMenuRef.current?.contains(event.target as Node)) setWorkspaceMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setWorkspaceMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeMenu)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeMenu)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [workspaceMenuOpen])
+
+  function selectWorkspaceAction(destination: 'Members' | 'Plans') {
+    setWorkspaceMenuOpen(false)
+    onNavigate(destination)
+    onClose()
+  }
+
+  return <>{mobileOpen && <button className="mobile-scrim" onClick={onClose} aria-label="Close menu"><X size={18} /></button>}<aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+    <div className="brand-row"><div className="brand-mark"><Command size={18} /></div><span className="brand-name">smart<span>builder</span></span><button className="icon-button sidebar-close" onClick={onClose}><X size={17} /></button></div>
+    <div className="workspace-menu-wrap" ref={workspaceMenuRef}>
+      <button className={`workspace-switch ${workspaceMenuOpen ? 'workspace-switch-open' : ''}`} onClick={() => setWorkspaceMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={workspaceMenuOpen} aria-controls="workspace-account-menu"><div className="workspace-avatar">{workspace.settings.name[0] ?? 'S'}</div><span className="workspace-label"><strong>{workspace.settings.name}</strong><small>{workspace.plan} plan</small></span><ChevronDown size={15} /></button>
+      {workspaceMenuOpen && <div className="workspace-account-menu" id="workspace-account-menu" role="menu" aria-label="Workspace actions">
+        <div className="workspace-menu-heading"><span>Workspace</span><small>{workspace.plan} plan</small></div>
+        <button type="button" role="menuitem" onClick={() => selectWorkspaceAction('Members')}><span className="workspace-menu-icon"><UserPlus size={15} /></span><span><strong>Add a team</strong><small>Invite people to this workspace</small></span><ArrowRight size={14} /></button>
+        <button type="button" role="menuitem" onClick={() => selectWorkspaceAction('Plans')}><span className="workspace-menu-icon workspace-menu-icon-accent"><Building2 size={15} /></span><span><strong>Migrate to Team account</strong><small>Upgrade this personal workspace</small></span><ArrowRight size={14} /></button>
+      </div>}
+    </div>
+    <div className="nav-scroll">{navGroups.map((group) => <div className="nav-group" key={group.title}><p className="nav-heading">{group.title}</p>{group.items.map(({ label, icon: Icon, count }) => <button key={label} className={`nav-item ${active === label ? 'nav-active' : ''}`} onClick={() => { onNavigate(label); onClose() }}><Icon size={17} /><span>{label}</span>{count && <span className="nav-count">{count}</span>}</button>)}</div>)}<div className="nav-group"><p className="nav-heading">PREFERENCES</p><button className={`nav-item ${['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(active) ? 'nav-active' : ''}`} onClick={() => onNavigate('Settings')}><Settings2 size={17} /><span>Settings</span></button></div></div>
+    <div className="sidebar-bottom"><div className="usage-card"><div className="usage-heading"><span>Build minutes</span><span>{percent}%</span></div><div className="usage-track"><div className="usage-value" style={{ width: `${percent}%` }} /></div><p>{workspace.used_minutes} <span>of {workspace.total_minutes} min used</span></p><button onClick={() => onNavigate('Plans')}>View plans <ArrowRight size={13} /></button></div><div className="profile-row"><div className="profile-avatar">{initials(user.name)}</div><span><strong>{user.name}</strong><small>{user.email}</small></span><button className="icon-button" onClick={onSignOut} aria-label="Log out"><LogOut size={17} /></button></div></div>
+  </aside></>
+}
+
+export default function DashboardPage() {
+  const router = useRouter()
+  const [active, setActive] = useState('Overview')
+  const [filter, setFilter] = useState('All builds')
+  const [query, setQuery] = useState('')
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [user, setUser] = useState<User | null>(null)
+  const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [selectedBuildID, setSelectedBuildID] = useState<string | null>(null)
+  const [selectedProjectID, setSelectedProjectID] = useState<string | null>(null)
+
+  useEffect(() => {
+    function syncPageFromUrl() {
+      const page = new URLSearchParams(window.location.search).get('page') ?? 'overview'
+      setActive(knownPages.find((known) => known.toLowerCase().replace(/\s+/g, '-') === page) ?? 'Overview')
+      setSelectedBuildID(new URLSearchParams(window.location.search).get('build'))
+      setSelectedProjectID(new URLSearchParams(window.location.search).get('project'))
+    }
+    syncPageFromUrl(); window.addEventListener('popstate', syncPageFromUrl)
+    return () => window.removeEventListener('popstate', syncPageFromUrl)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const [session, workspaceResult] = await Promise.all([backend.session(), backend.workspace()])
+        if (!cancelled) { setUser(session.user); setWorkspace(workspaceResult.workspace) }
+      } catch (error) {
+        if (cancelled) return
+        if (error instanceof UnauthorizedError) { router.replace('/sign-in'); return }
+        setLoadError(error instanceof Error ? error.message : 'Could not connect to the backend.')
+      }
+    }
+    load(); return () => { cancelled = true }
+  }, [router])
+
+  const hasLiveBuilds = workspace?.builds.some((build) => build.status === 'Queued' || build.status === 'Running') ?? false
+  useEffect(() => {
+    if (!hasLiveBuilds) return
+    const refresh = window.setInterval(async () => {
+      try {
+        const result = await backend.workspace()
+        setWorkspace(result.workspace)
+      } catch (error) {
+        if (error instanceof UnauthorizedError) router.replace('/sign-in')
+      }
+    }, 4000)
+    return () => window.clearInterval(refresh)
+  }, [hasLiveBuilds, router])
+
+  const builds = workspace?.builds ?? []
+  const filteredBuilds = useMemo(() => builds.filter((build) => (filter === 'All builds' || build.status === filter) && `${build.app} ${build.branch} ${build.commit}`.toLowerCase().includes(query.toLowerCase())), [builds, filter, query])
+
+  async function signOut() {
+    try { await backend.logout() } finally { router.replace('/sign-in'); router.refresh() }
+  }
+  function showNotice(message: string) { setNotice(message); window.setTimeout(() => setNotice(''), 3200) }
+  function navigate(label: string) {
+    setActive(label); setNotice('')
+    const page = label === 'Overview' ? '' : `?page=${encodeURIComponent(label.toLowerCase().replace(/\s+/g, '-'))}`
+    window.history.pushState({ page: label }, '', `/${page}`)
+  }
+  function openBuild(buildID: string) {
+    setSelectedBuildID(buildID); setActive('Build details'); setNotice('')
+    window.history.pushState({ page: 'Build details', build: buildID }, '', `/?page=build-details&build=${encodeURIComponent(buildID)}`)
+  }
+  function openProject(projectID: string) {
+    setSelectedProjectID(projectID); setActive('Project details'); setNotice('')
+    window.history.pushState({ page: 'Project details', project: projectID }, '', `/?page=project-details&project=${encodeURIComponent(projectID)}`)
+  }
+
+  if (loadError) return <main className="auth-page"><section className="auth-form-side"><div className="auth-form-wrap"><h2>Backend connection failed</h2><p>{loadError}</p><button className="auth-submit" onClick={() => window.location.reload()}>Try again <ArrowRight size={15} /></button></div></section></main>
+  if (!user || !workspace) return <WorkspaceLoadingSkeleton />
+
+  const succeeded = builds.filter((build) => build.status === 'Succeeded').length
+  const successRate = builds.length ? Math.round(succeeded / builds.length * 100) : 0
+  const readyProjects = workspace.projects.filter((project) => project.cicd_ready)
+  const firstName = user.name.split(' ')[0]
+  return <div className="app-shell">
+    <Sidebar active={active} user={user} workspace={workspace} onNavigate={navigate} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={signOut} />
+    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button></div></header>
+      <div className="content-wrap">{active === 'Overview' ? <>
+        <section className="page-intro"><div><div className="eyebrow"><span className="live-indicator" />BUILD PLATFORM <span className="eyebrow-divider">/</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()}</div><h1>Good to see you, {firstName} <Sparkles className="greeting-sparkle" size={17} /></h1><p className="intro-copy">Here&apos;s what&apos;s happening across your projects.</p></div><div className="intro-actions"><button className="secondary-button" onClick={() => navigate('New project')}><Plus size={16} /> New project</button><button className="primary-button" onClick={() => navigate('New build')}><Zap size={15} fill="currentColor" /> Start a build</button></div></section>
+        <section className="metrics-grid"><article className="metric-card"><div className="metric-top"><span className="metric-label">Total builds</span><span className="metric-icon"><Activity size={17} /></span></div><div className="metric-main"><strong>{builds.length}</strong><span className="metric-change positive"><ArrowUpRight size={14} /> Live data</span></div><p className="metric-foot">Stored in your workspace</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Success rate</span><span className="metric-icon"><ShieldCheck size={17} /></span></div><div className="metric-main"><strong>{successRate}<span className="metric-unit">%</span></strong></div><p className="metric-foot">Across current build history</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Running builds</span><span className="metric-icon"><Clock3 size={17} /></span></div><div className="metric-main"><strong>{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong><span className="metric-change positive"><ArrowDownRight size={14} /> Active</span></div><p className="metric-foot">Queued and running in GitHub</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">CI/CD ready</span><span className="metric-icon"><Layers3 size={17} /></span></div><div className="metric-main"><strong>{readyProjects.length}</strong><span className="metric-change neutral">of {workspace.projects.length} projects</span></div><p className="metric-foot">Verified GitHub repositories</p></article></section>
+        <section className="projects-section"><div className="section-heading"><div><div className="section-title-row"><h2>Your projects</h2><span className="section-count">{workspace.projects.length}</span></div><p>Connect repositories and verify their GitHub Actions setup.</p></div><button className="text-button" onClick={() => navigate('Projects')}>All projects <ArrowRight size={15} /></button></div><div className="project-grid">{workspace.projects.slice(0, 3).map((project) => <article className="project-card project-card-clickable" key={project.id} role="link" tabIndex={0} onClick={() => openProject(project.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProject(project.id) } }}><div className="project-card-top"><div className={`project-icon ${project.color}`}>{project.letter}</div><button className="icon-button subtle-button" onClick={(event) => { event.stopPropagation(); openProject(project.id) }} aria-label={`View ${project.name} details`}><ArrowRight size={17} /></button></div><div className="project-title-line"><h3>{project.name}</h3><span className={project.cicd_ready ? 'connected-dot' : 'setup-dot'} /></div><p className="project-repo"><GitBranch size={13} /> {project.repo}</p><div className="project-meta"><span>{project.platform.includes('Android') ? <Cpu size={13} /> : <Smartphone size={13} />}{project.platform}</span><span className="platform-version">{project.runtime}</span></div><div className="project-latest"><span className={`latest-status ${project.cicd_ready ? '' : 'setup-required'}`}>{project.cicd_ready ? <Check size={12} /> : <Clock3 size={12} />} {project.cicd_ready ? 'CI/CD ready' : 'Setup required'}</span><span>{project.last}</span></div></article>)}<button className="add-project-card" onClick={() => navigate('New project')}><span className="add-project-icon"><Plus size={19} /></span><strong>Add a project</strong><span>Connect a repository to get started</span></button></div></section>
+        <section className="builds-section"><div className="section-heading builds-heading"><div><div className="section-title-row"><h2>Recent builds</h2><span className="section-count">{builds.length}</span></div><p>Latest activity from your projects.</p></div><button className="text-button" onClick={() => navigate('Builds')}>View all builds <ArrowRight size={15} /></button></div><div className="builds-toolbar"><div className="filter-tabs">{['All builds', 'Succeeded', 'Running', 'Failed'].map((name) => <button key={name} className={`filter-tab ${filter === name ? 'filter-active' : ''}`} onClick={() => setFilter(name)}>{name}</button>)}</div><label className="build-search"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter builds..." /></label></div><div className="build-table-wrap"><table className="build-table"><thead><tr><th>PROJECT</th><th>BRANCH</th><th>PLATFORM / OUTPUT</th><th>STATUS</th><th>DURATION</th><th>STARTED</th><th /></tr></thead><tbody>{filteredBuilds.slice(0, 6).map((build) => <tr key={build.id}><td><div className="build-project"><span className={`table-app-icon project-${build.icon.toLowerCase()}`}>{build.icon}</span><strong>{build.app}</strong></div></td><td><span className="branch-cell"><GitBranch size={13} /> {build.branch}</span><span className="commit-cell"><GitCommitHorizontal size={13} /> {build.commit}</span></td><td><span className="platform-cell">{buildTargetLabel(build)}</span></td><td><StatusPill status={build.status} /></td><td>{build.duration}</td><td>{build.time}</td><td><button className="icon-button row-more" onClick={() => openBuild(build.id)} aria-label={`View ${build.app} build steps`}><MoreHorizontal size={17} /></button></td></tr>)}</tbody></table>{filteredBuilds.length === 0 && <div className="empty-builds"><Layers3 size={17} /><span>{builds.length === 0 ? 'No builds yet. Connect a project to get started.' : 'No builds match your filters.'}</span></div>}</div><button className="mobile-build-list" onClick={() => navigate('Builds')}><span><Terminal size={15} /> Open build history</span><ArrowRight size={15} /></button></section>
+      </> : <SectionPage active={active} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} />}
+        <footer className="page-footer"><span>© 2026 SmartBuilder</span><span className="footer-links"><button onClick={() => navigate('Docs')}>Documentation <ExternalLink size={12} /></button><span>·</span><button onClick={() => navigate('Status')}>System status</button></span><span className="footer-version">API v1</span></footer>
+      </div>{notice && <div className="toast-message" role="status"><Check size={16} />{notice}</div>}
+    </main>
+  </div>
+}

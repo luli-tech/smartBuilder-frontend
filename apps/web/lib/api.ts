@@ -1,0 +1,116 @@
+export type User = { id: string; name: string; email: string; created_at: string }
+export type Toolchain = {
+  flutter_channel: 'stable' | 'beta' | 'master'
+  flutter_version: string
+  java_version: string
+  node_version: string
+  gradle_version: string
+  android_gradle_plugin_version: string
+  kotlin_version: string
+}
+export type ReleaseConfiguration = {
+  android_signing_configured: boolean
+  google_play_configured: boolean
+  ios_signing_configured: boolean
+  app_store_configured: boolean
+  android_package_name?: string
+  google_play_track?: 'internal' | 'alpha' | 'beta' | 'production'
+  ios_bundle_id?: string
+}
+export type Project = { id: string; name: string; repo: string; platform: string; runtime: string; status: string; last: string; letter: string; color: string; workflow_file?: string; toolchain: Toolchain; release: ReleaseConfiguration; cicd_ready: boolean }
+export type Build = { id: string; project_id?: string; app: string; icon: string; branch: string; commit: string; platform: string; android_artifact?: 'aab' | 'apk' | 'both'; android_signed: boolean; ios_signed: boolean; publish: boolean; google_play_track?: string; status: 'Queued' | 'Succeeded' | 'Running' | 'Failed' | 'Canceled'; duration: string; time: string; workflow_url?: string; workflow_run_id?: number; conclusion?: string }
+export type BuildStep = { name: string; status: string; conclusion?: string; number: number; started_at?: string; completed_at?: string }
+export type BuildJob = { id: number; name: string; status: string; conclusion?: string; html_url?: string; started_at?: string; completed_at?: string; steps: BuildStep[] }
+export type BuildDetails = { build: Build; jobs: BuildJob[] }
+export type BuildStepLogs = { job_id: number; step_number: number; content: string }
+
+export function buildTargetLabel(build: Build) {
+  const platform = build.platform === 'both' ? 'iOS · Android' : build.platform === 'ios' ? 'iOS' : build.platform === 'android' ? 'Android' : build.platform
+  const artifact = build.android_artifact === 'both' ? 'APK + AAB' : build.android_artifact?.toUpperCase()
+  const target = artifact ? `${platform} · ${artifact}` : platform
+  return build.publish ? `${target} · Store upload` : target
+}
+export type GitHubIntegration = {
+  configured: boolean
+  oauth_configured: boolean
+  connected: boolean
+  account?: { login: string; avatar_url?: string }
+  install_url?: string
+  workflow_file: string
+  workflow_path: string
+  required_scripts: string[]
+}
+export type GitHubRepository = { full_name: string; name: string; owner: string; private: boolean; html_url: string; default_branch: string }
+export type WorkflowTemplate = { filename: string; path: string; content: string }
+export type Workflow = { id: string; name: string; detail: string; trigger: string; runs: number; state: string }
+export type ArtifactDownload = { kind: 'APK' | 'AAB' | 'IPA' | 'ZIP'; name: string; url: string }
+export type Artifact = { id: string; build_id?: string; project_id?: string; repository?: string; name: string; kind: string; size: string; age: string; status: string; downloads: ArtifactDownload[]; created_at?: string; expires_at?: string }
+export type Deployment = { id: string; build_id?: string; project: string; target: string; version: string; status: string; date: string }
+export type Member = { id: string; name: string; email: string; role: string }
+export type Settings = {
+  name: string
+  slug: string
+  region: string
+  default_platform: string
+  session_timeout: string
+  build_notifications: boolean
+  deploy_notifications: boolean
+  weekly_summary: boolean
+}
+
+export type Workspace = {
+  plan: string
+  used_minutes: number
+  total_minutes: number
+  projects: Project[]
+  builds: Build[]
+  workflows: Workflow[]
+  artifacts: Artifact[]
+  deployments: Deployment[]
+  members: Member[]
+  settings: Settings
+}
+
+type APIError = { error?: { message?: string } }
+
+export class UnauthorizedError extends Error {}
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, {
+    ...init,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  })
+  const body = await response.json().catch(() => ({})) as T & APIError
+  if (!response.ok) {
+    const message = body.error?.message || 'The request could not be completed.'
+    if (response.status === 401) throw new UnauthorizedError(message)
+    throw new Error(message)
+  }
+  return body
+}
+
+export const backend = {
+  session: () => api<{ user: User; expires_at: string }>('/auth/session'),
+  workspace: () => api<{ workspace: Workspace }>('/workspace'),
+  buildDetails: (buildID: string) => api<{ details: BuildDetails }>(`/builds/${encodeURIComponent(buildID)}`),
+  buildStepLogs: (buildID: string, jobID: number, stepNumber: number) => api<{ logs: BuildStepLogs }>(`/builds/${encodeURIComponent(buildID)}/jobs/${jobID}/steps/${stepNumber}/logs`),
+  githubIntegration: () => api<{ integration: GitHubIntegration }>('/integrations/github'),
+  githubWorkflowTemplate: () => api<{ template: WorkflowTemplate }>('/integrations/github/workflow-template'),
+  startGitHubOAuth: () => api<{ authorize_url: string }>('/integrations/github/oauth/start', { method: 'POST', body: '{}' }),
+  githubRepositories: () => api<{ repositories: GitHubRepository[] }>('/integrations/github/repositories'),
+  disconnectGitHub: () => api<{ message: string }>('/integrations/github/connection', { method: 'DELETE' }),
+  logout: () => api<{ message: string }>('/auth/logout', { method: 'POST', body: '{}' }),
+  addProject: (input: { name: string; repo: string; platform: string; runtime: string; toolchain: Toolchain; auto_setup?: boolean }) => api<{ workspace: Workspace }>('/projects', { method: 'POST', body: JSON.stringify(input) }),
+  updateProjectPlatform: (projectID: string, platform: string) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/platform`, { method: 'PATCH', body: JSON.stringify({ platform }) }),
+  updateProjectToolchain: (projectID: string, toolchain: Toolchain) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/toolchain`, { method: 'PATCH', body: JSON.stringify({ toolchain }) }),
+  configureAndroidRelease: (projectID: string, input: { keystore_base64: string; keystore_password: string; key_alias: string; key_password: string; package_name: string; google_play_service_account_json?: string; google_play_track: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/android`, { method: 'PATCH', body: JSON.stringify(input) }),
+  configureIOSRelease: (projectID: string, input: { certificate_base64: string; certificate_password: string; provisioning_profile_base64: string; provisioning_profile_name: string; team_id: string; bundle_id: string; app_store_key_id?: string; app_store_issuer_id?: string; app_store_private_key_base64?: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/ios`, { method: 'PATCH', body: JSON.stringify(input) }),
+  startBuild: (input: { project_id: string; branch: string; platform: string; android_artifact?: string; publish?: boolean; google_play_track?: string }) => api<{ workspace: Workspace }>('/builds', { method: 'POST', body: JSON.stringify(input) }),
+  retryBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/retry`, { method: 'POST', body: '{}' }),
+  syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
+  addWorkflow: (input: { name: string; detail: string; trigger: string }) => api<{ workspace: Workspace }>('/workflows', { method: 'POST', body: JSON.stringify(input) }),
+  addDeployment: (input: { project: string; target: string; version: string }) => api<{ workspace: Workspace }>('/deployments', { method: 'POST', body: JSON.stringify(input) }),
+  inviteMember: (input: { name: string; email: string; role: string }) => api<{ workspace: Workspace }>('/members', { method: 'POST', body: JSON.stringify(input) }),
+  updateSettings: (settings: Settings) => api<{ workspace: Workspace }>('/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
+}

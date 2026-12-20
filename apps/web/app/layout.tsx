@@ -1,0 +1,22 @@
+import type { Metadata, Viewport } from 'next'
+import './globals.css'
+import './auth.css'
+import './auth-password.css'
+
+export const metadata: Metadata = {
+  title: 'SmartBuilder — Mobile CI/CD',
+  description: 'Build, test, and ship mobile apps with SmartBuilder.',
+}
+
+export const viewport: Viewport = {
+  themeColor: '#101317',
+  colorScheme: 'dark',
+}
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className="bg-background">
+      <body>{children}</body>
+    </html>
+  )
+}
