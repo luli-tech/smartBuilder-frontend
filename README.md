@@ -29,3 +29,4 @@ pnpm exec tsc --noEmit -p apps/web/tsconfig.json
 pnpm build
 ```
 # smartBuilder
+# smartBuilder
