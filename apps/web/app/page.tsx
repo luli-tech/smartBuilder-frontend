@@ -11,9 +11,9 @@ import './build-details.css'
 import './project-details.css'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, Check, ChevronDown,
-  CircleHelp, Clock3, Command, Cpu, ExternalLink, GitBranch, GitCommitHorizontal,
+  CircleHelp, Clock3, CloudOff, Command, Cpu, ExternalLink, GitBranch, GitCommitHorizontal,
   Layers3, LayoutDashboard, LogOut, Menu, MoreHorizontal, Plus, Search,
-  Building2, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserPlus, X, Zap,
+  Building2, RefreshCw, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserPlus, X, Zap,
 } from 'lucide-react'
 
 const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Deployments', 'Settings', 'Members', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
@@ -58,6 +58,20 @@ function WorkspaceLoadingSkeleton() {
   </div>
 }
 
+function ServiceUnavailableState({ onRetry }: { onRetry: () => void }) {
+  return <main className="service-unavailable-page">
+    <section className="service-unavailable-card" role="alert" aria-live="assertive">
+      <div className="service-unavailable-brand"><span className="brand-mark"><Command size={18} /></span><span className="brand-name">smart<span>builder</span></span></div>
+      <div className="service-unavailable-icon"><CloudOff size={25} strokeWidth={1.7} /></div>
+      <span className="service-unavailable-status"><i /> Temporary interruption</span>
+      <h1>We couldn&apos;t load your workspace</h1>
+      <p>SmartBuilder is having trouble connecting right now. Your projects and build history are safe.</p>
+      <button type="button" className="service-unavailable-retry" onClick={onRetry}>Try again <RefreshCw size={15} /></button>
+      <small>If this continues, wait a few minutes and try again.</small>
+    </section>
+  </main>
+}
+
 function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onSignOut }: { active: string; user: User; workspace: Workspace; onNavigate: (label: string) => void; mobileOpen: boolean; onClose: () => void; onSignOut: () => void }) {
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
   const workspaceMenuRef = useRef<HTMLDivElement>(null)
@@ -98,7 +112,7 @@ function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onS
         <button type="button" role="menuitem" onClick={() => selectWorkspaceAction('Plans')}><span className="workspace-menu-icon workspace-menu-icon-accent"><Building2 size={15} /></span><span><strong>Migrate to Team account</strong><small>Upgrade this personal workspace</small></span><ArrowRight size={14} /></button>
       </div>}
     </div>
-    <div className="nav-scroll">{navGroups.map((group) => <div className="nav-group" key={group.title}><p className="nav-heading">{group.title}</p>{group.items.map(({ label, icon: Icon, count }) => <button key={label} className={`nav-item ${active === label ? 'nav-active' : ''}`} onClick={() => { onNavigate(label); onClose() }}><Icon size={17} /><span>{label}</span>{count && <span className="nav-count">{count}</span>}</button>)}</div>)}<div className="nav-group"><p className="nav-heading">PREFERENCES</p><button className={`nav-item ${['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(active) ? 'nav-active' : ''}`} onClick={() => onNavigate('Settings')}><Settings2 size={17} /><span>Settings</span></button></div></div>
+    <div className="nav-scroll">{navGroups.map((group) => <div className="nav-group" key={group.title}><p className="nav-heading">{group.title}</p>{group.items.map(({ label, icon: Icon, count }) => <button key={label} className={`nav-item ${active === label ? 'nav-active' : ''}`} onClick={() => { onNavigate(label); onClose() }}><Icon size={17} /><span>{label}</span>{count && <span className="nav-count">{count}</span>}</button>)}</div>)}<div className="nav-group"><p className="nav-heading">PREFERENCES</p><button className={`nav-item ${['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(active) ? 'nav-active' : ''}`} onClick={() => { onNavigate('Settings'); onClose() }}><Settings2 size={17} /><span>Settings</span></button><button className={`nav-item ${active === 'Docs' ? 'nav-active' : ''}`} onClick={() => { onNavigate('Docs'); onClose() }}><CircleHelp size={17} /><span>Documentation</span></button></div></div>
     <div className="sidebar-bottom"><div className="usage-card"><div className="usage-heading"><span>Build minutes</span><span>{percent}%</span></div><div className="usage-track"><div className="usage-value" style={{ width: `${percent}%` }} /></div><p>{workspace.used_minutes} <span>of {workspace.total_minutes} min used</span></p><button onClick={() => onNavigate('Plans')}>View plans <ArrowRight size={13} /></button></div><div className="profile-row"><div className="profile-avatar">{initials(user.name)}</div><span><strong>{user.name}</strong><small>{user.email}</small></span><button className="icon-button" onClick={onSignOut} aria-label="Log out"><LogOut size={17} /></button></div></div>
   </aside></>
 }
@@ -162,6 +176,17 @@ export default function DashboardPage() {
   async function signOut() {
     try { await backend.logout() } finally { router.replace('/sign-in'); router.refresh() }
   }
+  async function retryWorkspaceLoad() {
+    setLoadError('')
+    try {
+      const [session, workspaceResult] = await Promise.all([backend.session(), backend.workspace()])
+      setUser(session.user)
+      setWorkspace(workspaceResult.workspace)
+    } catch (error) {
+      if (error instanceof UnauthorizedError) { router.replace('/sign-in'); return }
+      setLoadError(error instanceof Error ? error.message : 'Service unavailable')
+    }
+  }
   function showNotice(message: string) { setNotice(message); window.setTimeout(() => setNotice(''), 3200) }
   function navigate(label: string) {
     setActive(label); setNotice('')
@@ -177,7 +202,7 @@ export default function DashboardPage() {
     window.history.pushState({ page: 'Project details', project: projectID }, '', `/?page=project-details&project=${encodeURIComponent(projectID)}`)
   }
 
-  if (loadError) return <main className="auth-page"><section className="auth-form-side"><div className="auth-form-wrap"><h2>Backend connection failed</h2><p>{loadError}</p><button className="auth-submit" onClick={() => window.location.reload()}>Try again <ArrowRight size={15} /></button></div></section></main>
+  if (loadError) return <ServiceUnavailableState onRetry={retryWorkspaceLoad} />
   if (!user || !workspace) return <WorkspaceLoadingSkeleton />
 
   const succeeded = builds.filter((build) => build.status === 'Succeeded').length

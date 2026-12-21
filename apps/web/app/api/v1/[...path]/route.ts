@@ -30,7 +30,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     })
   } catch {
     return NextResponse.json(
-      { error: { code: 'backend_unavailable', message: 'The SmartBuilder API is unavailable. Start the Go backend and try again.' } },
+      { error: { code: 'service_unavailable', message: 'SmartBuilder is temporarily unavailable. Please try again shortly.' } },
       { status: 502 },
     )
   }
