@@ -11,14 +11,15 @@ import './cicd-flow.css'
 import './build-details.css'
 import './project-details.css'
 import './admin-dashboard.css'
+import './preview-page.css'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, Check, ChevronDown,
   CircleHelp, Clock3, CloudOff, Command, Cpu, ExternalLink, GitBranch, GitCommitHorizontal,
-  Layers3, LayoutDashboard, LogOut, Menu, MoreHorizontal, Plus, Search,
+  Layers3, LayoutDashboard, LogOut, Menu, MonitorPlay, MoreHorizontal, Plus, Search,
   Building2, RefreshCw, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserCog, UserPlus, X, Zap,
 } from 'lucide-react'
 
-const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Deployments', 'Admin', 'Settings', 'Members', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
+const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Previews', 'Deployments', 'Admin', 'Settings', 'Members', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
 
 function StatusPill({ status }: { status: Build['status'] }) {
   return <span className={`status-pill status-${status.toLowerCase()}`}><span className="status-dot" />{status}</span>
@@ -79,7 +80,7 @@ function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onS
   const workspaceMenuRef = useRef<HTMLDivElement>(null)
   const navGroups = [
     { title: 'WORKSPACE', items: [{ label: 'Overview', icon: LayoutDashboard }, { label: 'Projects', icon: Layers3, count: String(workspace.projects.length) }, { label: 'Builds', icon: Activity }, { label: 'Workflows', icon: GitBranch }] },
-    { title: 'DELIVERY', items: [{ label: 'Artifacts', icon: Box }, { label: 'Deployments', icon: ArrowUpRight }] },
+    { title: 'DELIVERY', items: [{ label: 'Artifacts', icon: Box }, { label: 'Previews', icon: MonitorPlay }, { label: 'Deployments', icon: ArrowUpRight }] },
   ]
   const percent = Math.min(100, Math.round(workspace.used_minutes / Math.max(1, workspace.total_minutes) * 100))
   useEffect(() => {

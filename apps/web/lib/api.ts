@@ -61,8 +61,24 @@ export type GitHubIntegration = {
 export type GitHubRepository = { full_name: string; name: string; owner: string; private: boolean; html_url: string; default_branch: string }
 export type WorkflowTemplate = { filename: string; path: string; content: string }
 export type Workflow = { id: string; name: string; detail: string; trigger: string; runs: number; state: string }
-export type ArtifactDownload = { kind: 'APK' | 'AAB' | 'IPA' | 'ZIP'; name: string; url: string }
+export type ArtifactDownload = { kind: 'APK' | 'AAB' | 'IPA' | 'iOS Simulator' | 'ZIP'; name: string; url: string }
 export type Artifact = { id: string; build_id?: string; project_id?: string; repository?: string; name: string; kind: string; size: string; age: string; status: string; downloads: ArtifactDownload[]; created_at?: string; expires_at?: string }
+export type PreviewScreenshot = { id: string; name: string; mime_type: string; url: string; created_at: string }
+export type Preview = {
+  id: string
+  artifact_id: string
+  project_id?: string
+  build_id?: string
+  name: string
+  platform: 'android' | 'ios'
+  appetize_build_id: string
+  embed_url: string
+  status: string
+  error?: string
+  screenshots: PreviewScreenshot[]
+  created_at: string
+  updated_at: string
+}
 export type Deployment = { id: string; build_id?: string; project: string; target: string; version: string; status: string; date: string }
 export type Member = { id: string; name: string; email: string; role: string }
 export type Settings = {
@@ -84,6 +100,7 @@ export type Workspace = {
   builds: Build[]
   workflows: Workflow[]
   artifacts: Artifact[]
+  previews: Preview[]
   deployments: Deployment[]
   members: Member[]
   settings: Settings
@@ -128,6 +145,8 @@ export const backend = {
   retryBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/retry`, { method: 'POST', body: '{}' }),
   cancelBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/cancel`, { method: 'POST', body: '{}' }),
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
+  createPreview: (artifactID: string) => api<{ workspace: Workspace }>('/previews', { method: 'POST', body: JSON.stringify({ artifact_id: artifactID }) }),
+  savePreviewScreenshot: (previewID: string, input: { name: string; mime_type: string; data_base64: string }) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/screenshots`, { method: 'POST', body: JSON.stringify(input) }),
   addWorkflow: (input: { name: string; detail: string; trigger: string }) => api<{ workspace: Workspace }>('/workflows', { method: 'POST', body: JSON.stringify(input) }),
   addDeployment: (input: { project: string; target: string; version: string }) => api<{ workspace: Workspace }>('/deployments', { method: 'POST', body: JSON.stringify(input) }),
   inviteMember: (input: { name: string; email: string; role: string }) => api<{ workspace: Workspace }>('/members', { method: 'POST', body: JSON.stringify(input) }),

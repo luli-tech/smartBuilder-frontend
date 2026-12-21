@@ -1,10 +1,11 @@
 'use client'
 
-import { FormEvent, Fragment, type ReactNode, useEffect, useState } from 'react'
+import Script from 'next/script'
+import { FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
+  Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
-  RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, UploadCloud, Users, XCircle, Zap,
+  MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
 import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
@@ -687,7 +688,127 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
     } finally { setSyncing(false) }
   }
   useEffect(() => { void sync(false) }, [])
-  return <><PageHeader eyebrow="DELIVERY / ARTIFACTS" title="Artifacts" description="Your finished APK, AAB, and iOS packages live here." /><SummaryTiles items={[{ label: 'Stored artifacts', value: String(workspace.artifacts.length), note: 'Across your projects', icon: FileArchive }, { label: 'Ready', value: String(workspace.artifacts.filter((a) => a.status === 'Ready').length), note: 'Available to download', icon: Box }, { label: 'Latest package', value: workspace.artifacts[0]?.age ?? '—', note: workspace.artifacts[0]?.name ?? 'No artifact yet', icon: Clock3 }]} /><section className="workspace-panel"><div className="workspace-panel-heading artifact-panel-heading"><div><h2>Build packages</h2><p>Download the generated package directly or keep GitHub&apos;s complete ZIP archive.</p></div><button className="secondary-button" onClick={() => sync()} disabled={syncing}>{syncing ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}{syncing ? 'Refreshing…' : 'Refresh artifacts'}</button></div>{syncError && <div className="build-details-error"><AlertTriangle size={16} /><span>{syncError}</span></div>}{workspace.artifacts.length > 0 ? <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>ARTIFACT</th><th>PROJECT</th><th>FORMAT</th><th>SIZE</th><th>CREATED</th><th>STATUS</th><th /></tr></thead><tbody>{workspace.artifacts.map((item) => <tr key={item.id}><td><strong>{item.name}</strong><small>Package and archive downloads</small></td><td>{item.repository ?? '—'}</td><td>{item.kind}</td><td>{item.size}</td><td>{item.age}</td><td><State value={item.status} /></td><td>{item.status === 'Ready' && item.downloads?.length > 0 ? <div className="artifact-downloads">{item.downloads.map((download) => <a className={`secondary-button artifact-download${download.kind === 'ZIP' ? ' artifact-download-zip' : ''}`} href={download.url} key={download.kind}><Download size={14} />Download {download.kind}</a>)}</div> : <span className="workspace-muted">Unavailable</span>}</td></tr>)}</tbody></table></div> : syncing ? <div className="artifact-syncing"><LoaderCircle className="auth-spinner" size={18} />Finding packages from your successful builds…</div> : <EmptyState icon={FileArchive} title="No artifacts yet" detail="Successful packages will be collected here automatically. Refresh after the upload step completes." action="View projects" onAction={() => onNavigate('Projects')} />}</section></>
+  return <><PageHeader eyebrow="DELIVERY / ARTIFACTS" title="Artifacts" description="Your finished APK, AAB, and iOS packages live here." /><SummaryTiles items={[{ label: 'Stored artifacts', value: String(workspace.artifacts.length), note: 'Across your projects', icon: FileArchive }, { label: 'Ready', value: String(workspace.artifacts.filter((a) => a.status === 'Ready').length), note: 'Available to download', icon: Box }, { label: 'Latest package', value: workspace.artifacts[0]?.age ?? '—', note: workspace.artifacts[0]?.name ?? 'No artifact yet', icon: Clock3 }]} /><section className="workspace-panel"><div className="workspace-panel-heading artifact-panel-heading"><div><h2>Build packages</h2><p>Download the generated package directly or keep GitHub&apos;s complete ZIP archive.</p></div><button className="secondary-button" onClick={() => sync()} disabled={syncing}>{syncing ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}{syncing ? 'Refreshing…' : 'Refresh artifacts'}</button></div>{syncError && <div className="build-details-error"><AlertTriangle size={16} /><span>{syncError}</span></div>}{workspace.artifacts.length > 0 ? <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>ARTIFACT</th><th>PROJECT</th><th>FORMAT</th><th>SIZE</th><th>CREATED</th><th>STATUS</th><th /></tr></thead><tbody>{workspace.artifacts.map((item) => <tr key={item.id}><td><strong>{item.name}</strong><small>Package and archive downloads</small></td><td>{item.repository ?? '—'}</td><td>{item.kind}</td><td>{item.size}</td><td>{item.age}</td><td><State value={item.status} /></td><td>{item.status === 'Ready' && item.downloads?.length > 0 ? <div className="artifact-downloads">{['APK', 'iOS Simulator'].includes(item.kind) && <button className="secondary-button artifact-preview-button" type="button" onClick={() => onNavigate('Previews')}><MonitorPlay size={14} />Preview</button>}{item.downloads.map((download) => <a className={`secondary-button artifact-download${download.kind === 'ZIP' ? ' artifact-download-zip' : ''}`} href={download.url} key={download.kind}><Download size={14} />Download {download.kind}</a>)}</div> : <span className="workspace-muted">Unavailable</span>}</td></tr>)}</tbody></table></div> : syncing ? <div className="artifact-syncing"><LoaderCircle className="auth-spinner" size={18} />Finding packages from your successful builds…</div> : <EmptyState icon={FileArchive} title="No artifacts yet" detail="Successful packages will be collected here automatically. Refresh after the upload step completes." action="View projects" onAction={() => onNavigate('Projects')} />}</section></>
+}
+
+type AppetizeSession = {
+  screenshot: (format: 'base64') => Promise<{ data: string; mimeType: string }>
+  end: () => Promise<void>
+}
+
+type AppetizeClient = { startSession: () => Promise<AppetizeSession> }
+
+function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props) {
+  const previews = workspace.previews ?? []
+  const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && ['APK', 'iOS Simulator'].includes(artifact.kind))
+  const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
+  const [selectedPreviewID, setSelectedPreviewID] = useState(previews[0]?.id ?? '')
+  const [screenshotName, setScreenshotName] = useState('Screen 1')
+  const [sdkReady, setSDKReady] = useState(false)
+  const [provisioning, setProvisioning] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const [error, setError] = useState('')
+  const sessionRef = useRef<AppetizeSession | null>(null)
+  const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
+  const iframeID = activePreview ? `appetize-${activePreview.id.replace(/[^a-zA-Z0-9_-]/g, '')}` : 'appetize-preview'
+
+  useEffect(() => {
+    if (!selectedPreviewID && previews[0]) setSelectedPreviewID(previews[0].id)
+  }, [previews, selectedPreviewID])
+
+  useEffect(() => {
+    return () => {
+      const session = sessionRef.current
+      sessionRef.current = null
+      if (session) void session.end().catch(() => undefined)
+    }
+  }, [activePreview?.id])
+
+  async function createPreview() {
+    if (!selectedArtifactID) return
+    setProvisioning(true); setError('')
+    try {
+      const result = await backend.createPreview(selectedArtifactID)
+      onWorkspaceChange(result.workspace)
+      const created = result.workspace.previews?.find((preview) => preview.artifact_id === selectedArtifactID)
+      if (created) setSelectedPreviewID(created.id)
+      onNotice('Interactive device preview is ready.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not prepare the interactive preview.')
+    } finally { setProvisioning(false) }
+  }
+
+  async function startDevice() {
+    if (!activePreview || !sdkReady) return
+    setStarting(true); setError('')
+    try {
+      const appetize = (window as Window & { appetize?: { getClient: (selector: string) => Promise<AppetizeClient> | AppetizeClient } }).appetize
+      if (!appetize) throw new Error('The device preview player has not loaded yet.')
+      if (sessionRef.current) {
+        await sessionRef.current.end().catch(() => undefined)
+        sessionRef.current = null
+      }
+      const client = await appetize.getClient(`#${iframeID}`)
+      sessionRef.current = await client.startSession()
+      onNotice(`${activePreview.platform === 'ios' ? 'iOS' : 'Android'} device started.`)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not start the device session.')
+    } finally { setStarting(false) }
+  }
+
+  async function captureScreenshot() {
+    if (!activePreview || !sessionRef.current) {
+      setError('Start the device before capturing a screenshot.')
+      return
+    }
+    setCapturing(true); setError('')
+    try {
+      const screenshot = await sessionRef.current.screenshot('base64')
+      const result = await backend.savePreviewScreenshot(activePreview.id, {
+        name: screenshotName.trim() || `Screen ${activePreview.screenshots.length + 1}`,
+        mime_type: screenshot.mimeType,
+        data_base64: screenshot.data,
+      })
+      onWorkspaceChange(result.workspace)
+      const nextNumber = (result.workspace.previews?.find((preview) => preview.id === activePreview.id)?.screenshots.length ?? activePreview.screenshots.length) + 1
+      setScreenshotName(`Screen ${nextNumber}`)
+      onNotice('Screenshot saved to this preview.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not capture this screen.')
+    } finally { setCapturing(false) }
+  }
+
+  return <>
+    <Script src="https://js.appetize.io/embed.js" strategy="afterInteractive" onLoad={() => setSDKReady(true)} onError={() => setError('The interactive preview player could not be loaded.')} />
+    <PageHeader eyebrow="DELIVERY / PREVIEWS" title="App preview studio" description="Run the exact package you built, inspect it on a cloud device, and save a visual tour of every screen." />
+    <SummaryTiles items={[
+      { label: 'Device previews', value: String(previews.length), note: 'Android and iOS sessions', icon: MonitorPlay },
+      { label: 'Captured screens', value: String(previews.reduce((total, preview) => total + preview.screenshots.length, 0)), note: 'Saved in this workspace', icon: Camera },
+      { label: 'Preview-ready builds', value: String(runnableArtifacts.length), note: 'APK or iOS Simulator', icon: Smartphone },
+    ]} />
+    {error && !activePreview && <div className="build-details-error preview-page-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
+
+    {runnableArtifacts.length === 0 && previews.length === 0 ? <section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK or an iOS Simulator package first. AAB and device IPA files cannot run in a browser emulator." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section> : <div className="preview-studio-layout">
+      <aside className="workspace-panel preview-library">
+        <div className="workspace-panel-heading"><div><h2>Preview builds</h2><p>Create one reusable preview for each package.</p></div></div>
+        {runnableArtifacts.length > 0 && <div className="preview-create-form"><label>Runnable artifact<select value={selectedArtifactID} onChange={(event) => setSelectedArtifactID(event.target.value)}>{runnableArtifacts.map((artifact) => <option value={artifact.id} key={artifact.id}>{artifact.name} · {artifact.kind}</option>)}</select></label><button className="primary-button" type="button" onClick={createPreview} disabled={provisioning || !selectedArtifactID}>{provisioning ? <LoaderCircle className="auth-spinner" size={15} /> : <Plus size={15} />}{provisioning ? 'Preparing…' : 'Create preview'}</button></div>}
+        <div className="preview-list">{previews.map((preview) => <button type="button" className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''}`} key={preview.id} onClick={() => setSelectedPreviewID(preview.id)}><span className="preview-list-icon">{preview.platform === 'ios' ? <Smartphone size={17} /> : <Smartphone size={17} />}</span><span><strong>{preview.name}</strong><small>{preview.platform === 'ios' ? 'iOS Simulator' : 'Android APK'} · {preview.screenshots.length} screens</small></span><ChevronRight size={15} /></button>)}</div>
+        <div className="preview-help"><ShieldCheck size={15} /><p>Cloud sessions are temporary. Saved screenshots remain private to this workspace.</p></div>
+      </aside>
+
+      <section className="workspace-panel preview-stage-panel">
+        {activePreview ? <>
+          <div className="preview-stage-heading"><div><span className="preview-platform-pill">{activePreview.platform === 'ios' ? 'iOS Simulator' : 'Android APK'}</span><h2>{activePreview.name}</h2><p>Use the device normally, then capture each page with a descriptive name.</p></div><button type="button" className="primary-button" onClick={startDevice} disabled={!sdkReady || starting}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting…' : 'Start device'}</button></div>
+          <div className="preview-device-canvas"><iframe id={iframeID} title={`${activePreview.name} interactive device`} src={`${activePreview.embed_url}?scale=75&autoplay=false`} allow="clipboard-read; clipboard-write" /></div>
+          <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>
+          {error && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
+          <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
+          {activePreview.screenshots.length > 0 ? <div className="preview-gallery">{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
+        </> : <div className="preview-stage-empty"><MonitorPlay size={24} /><strong>Select or create a preview</strong><p>Your interactive phone and captured screens will appear here.</p></div>}
+      </section>
+    </div>}
+  </>
 }
 
 function Deployments({ workspace, onNavigate }: Props) {
@@ -878,6 +999,7 @@ const documentationSections = [
   ['builds', 'Builds and versions'],
   ['monitoring', 'Monitoring and cancellation'],
   ['artifacts', 'Artifacts'],
+  ['previews', 'App previews'],
   ['releases', 'Signing and publishing'],
   ['security', 'Security'],
   ['troubleshooting', 'Troubleshooting'],
@@ -954,6 +1076,16 @@ function DocumentationPage({ onNavigate }: Props) {
           <div className="docs-actions"><button className="secondary-button" onClick={() => onNavigate('Artifacts')}><Download size={15} />Open artifacts</button></div>
         </DocumentationSection>
 
+        <DocumentationSection id="previews" icon={MonitorPlay} title="Interactive app previews and screenshots" description="Inspect the package that was actually built without installing it on a local phone.">
+          <div className="docs-two-column">
+            <div><h3>Android preview</h3><ol className="docs-list"><li>Build an <strong>APK</strong>. Google Play AAB files cannot be launched directly.</li><li>Open <strong>Previews</strong>, choose the APK artifact, and create a cloud-device preview.</li><li>Start the device and use the application normally inside SmartBuilder.</li></ol></div>
+            <div><h3>iOS preview</h3><ol className="docs-list"><li>SmartBuilder creates a separate zipped iOS Simulator <code>.app</code> beside the device IPA.</li><li>Choose the <strong>iOS Simulator</strong> artifact in Previews and start the device.</li><li>A device IPA remains available for distribution, but it cannot run in a browser simulator.</li></ol></div>
+          </div>
+          <h3>Create a visual tour</h3><p className="docs-copy">Navigate to an important screen, give it a useful name such as <strong>Sign in</strong> or <strong>Checkout confirmation</strong>, and choose <strong>Capture screen</strong>. Repeat this for each page you want to document. SmartBuilder stores up to 12 private screenshots per preview and shows them as a reusable gallery.</p>
+          <div className="docs-callout docs-callout-info"><ShieldCheck size={16} /><div><strong>The emulator session is temporary.</strong><p>Appetize runs the uploaded preview package. SmartBuilder stores only the preview reference and screenshots saved by a workspace member. Signing keys and store credentials are not sent to the preview provider.</p></div></div>
+          <div className="docs-actions"><button className="secondary-button" onClick={() => onNavigate('Previews')}><MonitorPlay size={15} />Open preview studio</button></div>
+        </DocumentationSection>
+
         <DocumentationSection id="releases" icon={Store} title="Signing and store publishing" description="Building a package and publishing it are separate choices.">
           <div className="docs-two-column">
             <div><h3>Android release</h3><ul className="docs-list"><li>Upload a <code>.jks</code> or <code>.keystore</code> file.</li><li>Provide the keystore password, key alias, key password, and application package name.</li><li>Optionally upload a Google Play service-account JSON key.</li><li>Choose internal, alpha, beta, or production as the default Play track.</li></ul></div>
@@ -1006,6 +1138,7 @@ export function SectionPage(props: Props) {
   if (props.active === 'Project details') return <ProjectDetailsView {...props} />
   if (props.active === 'Workflows') return <Workflows {...props} />
   if (props.active === 'Artifacts') return <Artifacts {...props} />
+  if (props.active === 'Previews') return <PreviewStudio {...props} />
   if (props.active === 'Deployments') return <Deployments {...props} />
   if (props.active === 'Docs') return <DocumentationPage {...props} />
   if (['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(props.active)) return <SettingsPage {...props} />
