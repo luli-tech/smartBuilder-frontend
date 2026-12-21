@@ -5,3 +5,11 @@
 .artifact-download-zip{color:var(--muted)}
 .artifact-syncing{min-height:150px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);font-size:12px}
 .workspace-muted{color:var(--muted);font-size:11px}
+
+.project-runtime-icon{flex:none;background:#1d292e;color:#8ea1ab}
+.project-runtime-icon svg{width:21px;height:21px;overflow:visible}
+.project-runtime-react{background:#17313a;color:#61dafb}
+.project-runtime-react svg{width:22px;height:20px}
+.project-runtime-flutter{background:#172f42;color:#54c5f8}
+.project-runtime-flutter svg{width:22px;height:22px}
+.project-runtime-generic{background:#26313a;color:#b8c5cc}
