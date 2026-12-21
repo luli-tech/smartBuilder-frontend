@@ -879,7 +879,6 @@ const documentationSections = [
   ['monitoring', 'Monitoring and cancellation'],
   ['artifacts', 'Artifacts'],
   ['releases', 'Signing and publishing'],
-  ['deployment', 'Production deployment'],
   ['security', 'Security'],
   ['troubleshooting', 'Troubleshooting'],
 ] as const
@@ -961,20 +960,6 @@ function DocumentationPage({ onNavigate }: Props) {
             <div><h3>iOS release</h3><ul className="docs-list"><li>Upload the Apple distribution certificate and its password.</li><li>Upload the matching provisioning profile and provide the bundle identifier.</li><li>Optionally configure App Store Connect API credentials for direct upload.</li><li>Apple may continue processing or reviewing the upload after SmartBuilder succeeds.</li></ul></div>
           </div>
           <div className="docs-callout docs-callout-info"><KeyRound size={16} /><div><strong>Build only is always available.</strong><p>Users can generate and download an unsigned or locally signed package without publishing it. Store credentials are required only when <strong>Build and publish</strong> is selected.</p></div></div>
-        </DocumentationSection>
-
-        <DocumentationSection id="deployment" icon={Layers3} title="Production deployment" description="Recommended services for the frontend, API, persistence, and asynchronous work.">
-          <div className="docs-architecture">
-            <article><span>01</span><div><strong>Frontend · Vercel</strong><p>Deploy the Next.js web app and set its public backend URL.</p></div></article>
-            <article><span>02</span><div><strong>API + worker · Render Web Service</strong><p>Run the Go API and queue worker in the same free web service with <code>RUN_WORKER=true</code>.</p></div></article>
-            <article><span>03</span><div><strong>Database · MongoDB Atlas</strong><p>Persist users, projects, builds, artifacts, settings, and integration metadata.</p></div></article>
-            <article><span>04</span><div><strong>Queue · Render Key Value</strong><p>Redis-compatible storage coordinates background jobs; it does not execute the worker itself.</p></div></article>
-            <article><span>05</span><div><strong>Runner · GitHub Actions</strong><p>Executes the actual Android and iOS build jobs and stores temporary artifacts.</p></div></article>
-          </div>
-          <h3>Core backend environment variables</h3><div className="docs-env-grid">{[
-            ['APP_ENV', 'production'], ['HTTP_ADDRESS', ':10000'], ['RUN_WORKER', 'true'], ['MONGODB_URI', 'MongoDB connection string'], ['MONGODB_DATABASE', 'smartbuilder'], ['REDIS_ADDRESS', 'Internal Redis/Key Value URL'], ['REDIS_PASSWORD', 'Provider password when required'], ['REDIS_DB', '1'], ['GITHUB_APP_ID', 'GitHub App ID'], ['GITHUB_APP_PRIVATE_KEY', 'PEM private key'], ['GITHUB_CLIENT_ID', 'GitHub App client ID'], ['GITHUB_CLIENT_SECRET', 'GitHub App client secret'], ['GITHUB_WEBHOOK_SECRET', 'Webhook signing secret'], ['GITHUB_TOKEN_ENCRYPTION_KEY_BASE64', '32-byte Base64 key'],
-          ].map(([key, value]) => <div key={key}><code>{key}</code><span>{value}</span></div>)}</div>
-          <p className="docs-footnote">Use the provider&apos;s internal Redis URL when the API and Key Value service share the same Render region. The Vercel frontend should use the public HTTPS URL of the Render web service.</p>
         </DocumentationSection>
 
         <DocumentationSection id="security" icon={ShieldCheck} title="Security model" description="Keep credentials out of source control and expose only the access each service needs.">

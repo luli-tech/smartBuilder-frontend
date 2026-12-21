@@ -85,16 +85,6 @@
 .docs-table td{padding:12px;border-bottom:1px solid var(--border-soft);color:var(--muted);font-size:10px;line-height:1.45}
 .docs-table tbody tr:last-child td{border-bottom:0}
 .docs-table td:first-child{color:var(--foreground);font-weight:600}
-.docs-architecture{display:grid;gap:8px}
-.docs-architecture article{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border-soft);border-radius:8px;background:var(--background)}
-.docs-architecture article>span{color:var(--accent);font-size:8px;letter-spacing:.7px}
-.docs-architecture article>div{display:grid;gap:4px}
-.docs-architecture strong{font-size:10px}
-.docs-architecture p{margin:0;color:var(--muted);font-size:9px;line-height:1.55}
-.docs-env-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:10px;overflow:hidden;border:1px solid var(--border-soft);border-radius:8px;background:var(--border-soft)}
-.docs-env-grid>div{display:grid;grid-template-columns:minmax(150px,.8fr) 1fr;gap:10px;padding:10px 11px;background:var(--background)}
-.docs-env-grid code{width:max-content;max-width:100%;overflow:auto;white-space:nowrap}
-.docs-env-grid span{color:var(--muted);font-size:9px;line-height:1.5}
 .docs-troubleshooting{display:grid;gap:7px}
 .docs-troubleshooting details{border:1px solid var(--border-soft);border-radius:8px;background:var(--background);overflow:hidden}
 .docs-troubleshooting summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;cursor:pointer;list-style:none;color:var(--foreground);font-size:10px;font-weight:600}
@@ -110,7 +100,6 @@
   .docs-flow{grid-template-columns:repeat(7,auto);width:100%}
   .docs-flow>svg{transform:none}
   .docs-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .docs-env-grid{grid-template-columns:1fr}
 }
 
 @media(max-width:760px){
@@ -124,5 +113,4 @@
   .docs-flow>svg{transform:rotate(90deg)}
   .docs-two-column,.docs-code-grid,.docs-card-grid{grid-template-columns:1fr}
   .docs-section-body{padding:15px}
-  .docs-env-grid>div{grid-template-columns:1fr}
 }

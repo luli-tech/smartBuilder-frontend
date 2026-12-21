@@ -1,4 +1,22 @@
-export type User = { id: string; name: string; email: string; created_at: string }
+export type UserRole = 'admin' | 'user'
+export type UserStatus = 'active' | 'suspended'
+export type User = { id: string; name: string; email: string; role: UserRole; status: UserStatus; created_at: string; updated_at: string }
+export type AdminOverview = {
+  total_users: number
+  active_users: number
+  suspended_users: number
+  administrators: number
+  projects: number
+  builds: number
+  used_build_minutes: number
+}
+export type AdminUser = User & {
+  plan: string
+  projects: number
+  builds: number
+  used_minutes: number
+}
+export type AdminUserList = { users: AdminUser[]; page: number; limit: number; total: number; total_pages: number }
 export type Toolchain = {
   flutter_channel: 'stable' | 'beta' | 'master'
   flutter_version: string
@@ -114,4 +132,17 @@ export const backend = {
   addDeployment: (input: { project: string; target: string; version: string }) => api<{ workspace: Workspace }>('/deployments', { method: 'POST', body: JSON.stringify(input) }),
   inviteMember: (input: { name: string; email: string; role: string }) => api<{ workspace: Workspace }>('/members', { method: 'POST', body: JSON.stringify(input) }),
   updateSettings: (settings: Settings) => api<{ workspace: Workspace }>('/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
+  adminOverview: () => api<AdminOverview>('/admin/overview'),
+  adminUsers: (input: { q?: string; role?: string; status?: string; page?: number; limit?: number } = {}) => {
+    const query = new URLSearchParams()
+    if (input.q) query.set('q', input.q)
+    if (input.role) query.set('role', input.role)
+    if (input.status) query.set('status', input.status)
+    if (input.page) query.set('page', String(input.page))
+    if (input.limit) query.set('limit', String(input.limit))
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return api<AdminUserList>(`/admin/users${suffix}`)
+  },
+  updateAdminUserRole: (userID: string, role: UserRole) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+  updateAdminUserStatus: (userID: string, status: UserStatus) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
 }
