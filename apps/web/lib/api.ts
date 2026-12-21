@@ -108,6 +108,7 @@ export const backend = {
   configureIOSRelease: (projectID: string, input: { certificate_base64: string; certificate_password: string; provisioning_profile_base64: string; provisioning_profile_name: string; team_id: string; bundle_id: string; app_store_key_id?: string; app_store_issuer_id?: string; app_store_private_key_base64?: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/ios`, { method: 'PATCH', body: JSON.stringify(input) }),
   startBuild: (input: { project_id: string; branch: string; platform: string; android_artifact?: string; publish?: boolean; google_play_track?: string }) => api<{ workspace: Workspace }>('/builds', { method: 'POST', body: JSON.stringify(input) }),
   retryBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/retry`, { method: 'POST', body: '{}' }),
+  cancelBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/cancel`, { method: 'POST', body: '{}' }),
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
   addWorkflow: (input: { name: string; detail: string; trigger: string }) => api<{ workspace: Workspace }>('/workflows', { method: 'POST', body: JSON.stringify(input) }),
   addDeployment: (input: { project: string; target: string; version: string }) => api<{ workspace: Workspace }>('/deployments', { method: 'POST', body: JSON.stringify(input) }),

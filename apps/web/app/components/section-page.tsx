@@ -428,6 +428,7 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [canceling, setCanceling] = useState(false)
   const [error, setError] = useState('')
   const [expandedStep, setExpandedStep] = useState<string | null>(null)
   const [stepLogs, setStepLogs] = useState<Record<string, string>>({})
@@ -527,6 +528,24 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
     }
   }
 
+  async function cancelBuild() {
+    if (!buildID || canceling) return
+    setCanceling(true); setError('')
+    try {
+      const result = await backend.cancelBuild(buildID)
+      onWorkspaceChange(result.workspace)
+      const canceledBuild = result.workspace.builds.find((item) => item.id === buildID)
+      if (canceledBuild) {
+        setDetails((current) => current ? { ...current, build: canceledBuild } : current)
+      }
+      onNotice('Build canceled. GitHub Actions is stopping the active runner.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not cancel this build.')
+    } finally {
+      setCanceling(false)
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
     let timer: number | undefined
@@ -569,6 +588,7 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
         <div className="build-details-actions">
           {build?.status === 'Succeeded' && <button className="primary-button" onClick={() => onNavigate('Artifacts')}><FileArchive size={14} />View artifact</button>}
           {build?.status === 'Failed' && <button className="primary-button" onClick={retryBuild} disabled={retrying}>{retrying ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}{retrying ? 'Retrying…' : 'Retry build'}</button>}
+          {(build?.status === 'Queued' || build?.status === 'Running') && <button className="secondary-button build-cancel-button" onClick={cancelBuild} disabled={canceling}>{canceling ? <LoaderCircle className="auth-spinner" size={14} /> : <XCircle size={14} />}{canceling ? 'Canceling…' : 'Cancel build'}</button>}
           <button className="secondary-button" onClick={() => load(true)} disabled={refreshing}>{refreshing ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}Refresh</button>
           {build?.workflow_url && <a className="secondary-button" href={build.workflow_url} target="_blank" rel="noreferrer">Open GitHub <ExternalLink size={13} /></a>}
         </div>
