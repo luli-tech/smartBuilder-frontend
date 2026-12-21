@@ -2,7 +2,7 @@
 
 import { FormEvent, Fragment, useEffect, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, ExternalLink,
+  Activity, AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
@@ -391,6 +391,20 @@ function flowStepRows(steps: BuildStep[]) {
   return Array.from({ length: Math.ceil(visibleSteps.length / 4) }, (_, rowIndex) => visibleSteps.slice(rowIndex * 4, rowIndex * 4 + 4))
 }
 
+function buildJobsForPlatform(platform: string | undefined, jobs: BuildJob[]) {
+  const selectedPlatform = platform?.trim().toLowerCase()
+  if (selectedPlatform !== 'android' && selectedPlatform !== 'ios') return jobs
+
+  const platformJobs = jobs.filter((job) => {
+    const jobName = job.name.trim().toLowerCase()
+    return selectedPlatform === 'android' ? /\bandroid\b/.test(jobName) : /\bios\b/.test(jobName)
+  })
+
+  // Keep the response usable for custom workflows whose job names do not include
+  // the platform, while hiding the opposite platform in SmartBuilder workflows.
+  return platformJobs.length > 0 ? platformJobs : jobs
+}
+
 function jobState(job: BuildJob) {
   if (job.status === 'in_progress') return 'Running'
   if (job.status !== 'completed') return 'Queued'
@@ -418,6 +432,8 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
   const [stepLogs, setStepLogs] = useState<Record<string, string>>({})
   const [stepLogErrors, setStepLogErrors] = useState<Record<string, string>>({})
   const [loadingStep, setLoadingStep] = useState<string | null>(null)
+  const [collapsedStepLog, setCollapsedStepLog] = useState<string | null>(null)
+  const [copiedStepLog, setCopiedStepLog] = useState<string | null>(null)
 
   async function load(background = false) {
     if (!buildID) return
@@ -438,9 +454,11 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
     const key = `${jobID}-${step.number}`
     if (expandedStep === key) {
       setExpandedStep(null)
+      setCollapsedStepLog(null)
       return
     }
     setExpandedStep(key)
+    setCollapsedStepLog(null)
     if (Object.prototype.hasOwnProperty.call(stepLogs, key)) return
     setStepLogErrors((current) => ({ ...current, [key]: '' }))
     if (step.conclusion === 'skipped') {
@@ -463,6 +481,30 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
       }))
     } finally {
       setLoadingStep((current) => current === key ? null : current)
+    }
+  }
+
+  async function copyStepLog(key: string, content: string) {
+    if (!content) return
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content)
+      } else {
+        const textArea = document.createElement('textarea')
+        textArea.value = content
+        textArea.setAttribute('readonly', '')
+        textArea.style.position = 'fixed'
+        textArea.style.opacity = '0'
+        document.body.appendChild(textArea)
+        textArea.select()
+        const copied = document.execCommand('copy')
+        document.body.removeChild(textArea)
+        if (!copied) throw new Error('The browser did not copy the log.')
+      }
+      setCopiedStepLog(key)
+      window.setTimeout(() => setCopiedStepLog((current) => current === key ? null : current), 1600)
+    } catch {
+      onNotice('Could not copy the console output. Select the log text and copy it manually.')
     }
   }
 
@@ -511,10 +553,13 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
     setStepLogs({})
     setStepLogErrors({})
     setLoadingStep(null)
+    setCollapsedStepLog(null)
+    setCopiedStepLog(null)
   }, [buildID])
 
   if (!buildID) return <><PageHeader eyebrow="CI/CD / BUILD" title="Build details" description="Follow jobs and steps without leaving SmartBuilder." /><section className="workspace-panel"><EmptyState icon={Activity} title="No build selected" detail="Start a build, then its live steps will appear here." action="Start a build" onAction={() => onNavigate('New build')} /></section></>
   const build = details?.build ?? workspace.builds.find((item) => item.id === buildID)
+  const platformJobs = details ? buildJobsForPlatform(build?.platform, details.jobs) : []
   return <>
     <PageHeader eyebrow="CI/CD / BUILD" title={build ? `${build.app} build` : 'Build details'} description={build ? `${build.branch} · ${buildTargetLabel(build)}` : 'Follow every GitHub Actions step inside SmartBuilder.'} />
     <section className="workspace-panel build-details-panel">
@@ -528,12 +573,12 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
         </div>
       </div>
       {error && <div className="build-details-error"><AlertTriangle size={16} /><span>{error}</span></div>}
-      {loading ? <div className="build-jobs-loading"><span /><span /><span /></div> : details && details.jobs.length > 0 ? <div className="build-jobs">
-        {details.jobs.map((job) => <article className="build-job" key={job.id}>
+      {loading ? <div className="build-jobs-loading"><span /><span /><span /></div> : details && platformJobs.length > 0 ? <div className="build-jobs">
+        {platformJobs.map((job) => <article className="build-job" key={job.id}>
           <header>
             <div className="build-job-identity">
               <span className={`build-job-icon ${job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'}`}><JobStatusIcon job={job} /></span>
-              <span><strong>{job.name}</strong><small>{visibleFlowSteps(job.steps).length} active nodes · {elapsedTime(job.started_at, job.completed_at)}</small></span>
+              <span><strong>{job.name}</strong><small>{visibleFlowSteps(job.steps).length} executed nodes · {elapsedTime(job.started_at, job.completed_at)}</small></span>
             </div>
             <div className="build-job-summary"><span><GitBranch size={13} />Execution flow</span><State value={jobState(job)} /></div>
           </header>
@@ -572,9 +617,26 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
                 const key = `${job.id}-${step.number}`
                 if (expandedStep !== key) return null
                 const isLoadingLog = loadingStep === key
-                return <div className={`build-step-log ${step.conclusion === 'failure' ? 'build-step-log-failed' : ''}`} id={`step-log-${key}`} key={key}>
-                  <div className="build-step-log-heading"><span><Terminal size={14} />Console output <em>{step.name}</em></span><small>Step {step.number}</small></div>
-                  {step.status === 'in_progress' ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />This step is still running. GitHub will make its console output available when it completes.</div> : isLoadingLog ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />Loading logs…</div> : stepLogErrors[key] ? <div className="build-step-log-error"><AlertTriangle size={15} />{stepLogErrors[key]}</div> : <pre>{stepLogs[key] || 'GitHub returned no console output for this step.'}</pre>}
+                const isCollapsed = collapsedStepLog === key
+                const copyContent = stepLogs[key] || stepLogErrors[key] || ''
+                return <div className={`build-step-log ${step.conclusion === 'failure' ? 'build-step-log-failed' : ''} ${isCollapsed ? 'build-step-log-collapsed' : ''}`} id={`step-log-${key}`} key={key}>
+                  <div className="build-step-log-heading">
+                    <button type="button" className="build-step-log-toggle" onClick={() => setCollapsedStepLog(isCollapsed ? null : key)} aria-expanded={!isCollapsed} aria-controls={`step-log-content-${key}`}>
+                      {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                      <Terminal size={14} />
+                      <span>Console output <em>{step.name}</em></span>
+                    </button>
+                    <div className="build-step-log-actions">
+                      <small>Step {step.number}</small>
+                      <button type="button" className={`build-step-log-copy ${copiedStepLog === key ? 'is-copied' : ''}`} onClick={() => copyStepLog(key, copyContent)} disabled={!copyContent} aria-label={copiedStepLog === key ? 'Console output copied' : 'Copy console output'} title={copiedStepLog === key ? 'Copied' : 'Copy logs'}>
+                        {copiedStepLog === key ? <Check size={13} /> : <Copy size={13} />}
+                        <span>{copiedStepLog === key ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id={`step-log-content-${key}`} hidden={isCollapsed}>
+                    {step.status === 'in_progress' ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />This step is still running. GitHub will make its console output available when it completes.</div> : isLoadingLog ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />Loading logs…</div> : stepLogErrors[key] ? <div className="build-step-log-error"><AlertTriangle size={15} />{stepLogErrors[key]}</div> : <pre>{stepLogs[key] || 'GitHub returned no console output for this step.'}</pre>}
+                  </div>
                 </div>
               })}
             </div>

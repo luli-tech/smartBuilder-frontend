@@ -25,6 +25,8 @@
 .build-flow-track { display: grid; justify-items: center; gap: 44px; width: max-content; min-width: 100%; min-height: 192px; padding: 28px 24px 32px; }
 .build-flow-row { position: relative; display: flex; align-items: center; width: 1026px; }
 .build-flow-row-reverse { flex-direction: row-reverse; }
+.build-flow-empty { min-width: 320px; min-height: 126px; display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: 10px; }
+.build-flow-empty svg { color: var(--accent); }
 .build-flow-node { position: relative; display: grid; align-content: space-between; flex: 0 0 210px; width: 210px; min-height: 126px; padding: 13px 14px 12px; border: 1px solid #2c353c; border-radius: 8px; background: linear-gradient(145deg, #171e23, #12181c); color: var(--muted); text-align: left; cursor: pointer; box-shadow: 0 9px 24px rgba(0, 0, 0, .3); transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
 .build-flow-node::before, .build-flow-node::after { content: ''; position: absolute; top: 50%; z-index: 2; width: 9px; height: 9px; border: 2px solid #53616b; border-radius: 50%; background: #101519; transform: translateY(-50%); }
 .build-flow-node::before { left: -6px; }
@@ -75,10 +77,18 @@
 .build-step-log { overflow: hidden; border: 1px solid var(--border-soft); border-radius: 8px; background: #080c0f; box-shadow: 0 10px 26px rgba(0, 0, 0, .24); }
 .build-step-log-failed { border-color: rgba(248, 113, 113, .32); box-shadow: inset 3px 0 0 rgba(248, 113, 113, .75); }
 .build-step-log-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 11px; border-bottom: 1px solid var(--border-soft); background: rgba(255, 255, 255, .025); }
-.build-step-log-heading span { display: flex; align-items: center; gap: 7px; color: #d3d9df; font-size: 10px; font-weight: 600; }
-.build-step-log-heading svg { color: var(--accent); }
+.build-step-log-collapsed .build-step-log-heading { border-bottom-color: transparent; }
+.build-step-log-toggle { display: flex; min-width: 0; align-items: center; gap: 7px; padding: 0; border: 0; color: #d3d9df; background: transparent; font: inherit; cursor: pointer; }
+.build-step-log-toggle > span { display: flex; min-width: 0; align-items: center; gap: 7px; font-size: 10px; font-weight: 600; }
+.build-step-log-toggle svg { flex: 0 0 auto; color: var(--accent); }
 .build-step-log-heading em { max-width: 430px; overflow: hidden; color: var(--muted); font-style: normal; font-weight: 450; text-overflow: ellipsis; white-space: nowrap; }
 .build-step-log-heading small { color: var(--subtle); font-size: 9px; }
+.build-step-log-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.build-step-log-copy { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid var(--border-soft); border-radius: 5px; color: var(--muted); background: rgba(255, 255, 255, .025); font-size: 9px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
+.build-step-log-copy svg { color: currentColor; }
+.build-step-log-copy:hover:not(:disabled) { border-color: rgba(82, 210, 185, .42); color: var(--accent); background: rgba(82, 210, 185, .07); }
+.build-step-log-copy.is-copied { border-color: rgba(82, 210, 185, .42); color: var(--accent); }
+.build-step-log-copy:disabled { cursor: not-allowed; opacity: .42; }
 .build-step-log pre { max-height: 420px; margin: 0; padding: 13px 14px 16px; overflow: auto; color: #c6d0d9; font: 10px/1.65 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 .build-step-log-loading, .build-step-log-error { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 12px 14px; font-size: 10px; color: var(--muted); }
 .build-step-log-error { color: var(--red); }

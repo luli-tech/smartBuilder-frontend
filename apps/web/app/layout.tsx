@@ -6,6 +6,10 @@ import './auth-password.css'
 export const metadata: Metadata = {
   title: 'SmartBuilder — Mobile CI/CD',
   description: 'Build, test, and ship mobile apps with SmartBuilder.',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg',
+  },
 }
 
 export const viewport: Viewport = {
