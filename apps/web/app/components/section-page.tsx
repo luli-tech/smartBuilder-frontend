@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, Fragment, useEffect, useState } from 'react'
+import { FormEvent, Fragment, type ReactNode, useEffect, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
@@ -871,6 +871,142 @@ function SettingsPage({ active, workspace, onNavigate, onWorkspaceChange, onNoti
   </section></div></>
 }
 
+const documentationSections = [
+  ['overview', 'Platform overview'],
+  ['quick-start', 'Quick start'],
+  ['github', 'GitHub setup'],
+  ['builds', 'Builds and versions'],
+  ['monitoring', 'Monitoring and cancellation'],
+  ['artifacts', 'Artifacts'],
+  ['releases', 'Signing and publishing'],
+  ['deployment', 'Production deployment'],
+  ['security', 'Security'],
+  ['troubleshooting', 'Troubleshooting'],
+] as const
+
+function DocumentationSection({ id, icon: Icon, title, description, children }: { id: string; icon: typeof Activity; title: string; description: string; children: ReactNode }) {
+  return <section className="workspace-panel docs-section" id={`docs-${id}`}><div className="workspace-panel-heading docs-section-heading"><div className="docs-section-icon"><Icon size={17} /></div><div><h2>{title}</h2><p>{description}</p></div></div><div className="docs-section-body">{children}</div></section>
+}
+
+function DocumentationPage({ onNavigate }: Props) {
+  return <><PageHeader eyebrow="SMARTBUILDER / DOCUMENTATION" title="Documentation" description="Everything you need to connect a repository, build mobile apps, inspect runs, and ship releases." action="Connect project" onAction={() => onNavigate('New project')} />
+    <div className="docs-layout">
+      <aside className="workspace-panel docs-toc" aria-label="Documentation contents">
+        <div className="docs-toc-heading"><CircleHelp size={16} /><div><strong>On this page</strong><span>SmartBuilder guide</span></div></div>
+        <nav>{documentationSections.map(([id, label], index) => <a key={id} href={`#docs-${id}`}><span>{String(index + 1).padStart(2, '0')}</span>{label}</a>)}</nav>
+        <div className="docs-toc-help"><ShieldCheck size={15} /><span>Credentials are sent to GitHub Actions secrets and are never returned by SmartBuilder.</span></div>
+      </aside>
+
+      <div className="docs-content">
+        <section className="workspace-panel docs-hero" id="docs-overview">
+          <div className="docs-hero-copy"><span className="docs-kicker"><Rocket size={14} /> MOBILE CI/CD, SIMPLIFIED</span><h2>Build Flutter and React Native apps without managing CI/CD files by hand.</h2><p>SmartBuilder connects to a user&apos;s GitHub repository, configures a reusable GitHub Actions workflow, starts Android and iOS builds, tracks each step, and makes the generated packages available from one dashboard.</p><div className="docs-actions"><button className="primary-button" onClick={() => onNavigate('New project')}><GitBranch size={15} />Connect a repository</button><button className="secondary-button" onClick={() => onNavigate('New build')}><Zap size={15} />Start a build</button></div></div>
+          <div className="docs-flow" aria-label="SmartBuilder build flow"><div><GitBranch size={16} /><span>Repository</span></div><ArrowRight size={14} /><div><Settings2 size={16} /><span>SmartBuilder</span></div><ArrowRight size={14} /><div><Activity size={16} /><span>GitHub Actions</span></div><ArrowRight size={14} /><div><Box size={16} /><span>Artifact</span></div></div>
+        </section>
+
+        <DocumentationSection id="quick-start" icon={Zap} title="Quick start" description="Go from a repository to a downloadable mobile package.">
+          <div className="docs-step-grid">
+            {[
+              ['1', 'Connect GitHub', 'Authorize your GitHub account, then install the SmartBuilder GitHub App on the repositories you want to build.'],
+              ['2', 'Connect a project', 'Choose the repository, platform, and runtime. SmartBuilder commits only the missing workflow and build scripts.'],
+              ['3', 'Start a build', 'Select a branch or tag, platform, output format, and whether the successful package should be published.'],
+              ['4', 'Follow the run', 'Open Build details to see the live execution graph, step logs, duration, status, and available controls.'],
+              ['5', 'Download or publish', 'Download APK, AAB, unsigned IPA, or ZIP from Artifacts, or publish a signed release to a configured store.'],
+            ].map(([number, title, detail]) => <article className="docs-step" key={number}><span>{number}</span><div><strong>{title}</strong><p>{detail}</p></div></article>)}
+          </div>
+          <div className="docs-callout docs-callout-info"><CircleHelp size={16} /><div><strong>GitHub is the build runner.</strong><p>SmartBuilder orchestrates the process and presents it in a simpler interface. Android jobs run on Linux runners; iOS jobs require GitHub&apos;s macOS runners.</p></div></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="github" icon={GitBranch} title="GitHub App setup" description="Repository access is granted explicitly and can be changed at any time.">
+          <div className="docs-two-column">
+            <div><h3>For a SmartBuilder administrator</h3><ol className="docs-list"><li>Create a GitHub App and configure its homepage, callback, setup, and webhook URLs.</li><li>Grant read/write repository access to Actions, Contents, and Workflows. Metadata read access is mandatory.</li><li>Subscribe to workflow run, workflow job, installation, installation repositories, and push events used by the integration.</li><li>Generate the App private key and client secret, then configure the backend environment variables.</li></ol></div>
+            <div><h3>For each user</h3><ol className="docs-list"><li>Choose <strong>Connect project</strong> in SmartBuilder.</li><li>Connect the GitHub account that owns or can access the repository.</li><li>Install or configure the GitHub App for all repositories or selected repositories.</li><li>Return to SmartBuilder and refresh the repository list.</li></ol></div>
+          </div>
+          <div className="docs-code-grid"><div><span>OAuth callback</span><code>/api/v1/integrations/github/callback</code></div><div><span>GitHub webhook</span><code>/api/v1/webhooks/github</code></div><div><span>Workflow path</span><code>.github/workflows/smartbuilder-mobile.yml</code></div><div><span>Build scripts</span><code>.smartbuilder/build-*.sh</code></div></div>
+          <p className="docs-footnote">After GitHub App permissions change, the repository owner must approve the new permissions on the app installation before SmartBuilder can use them.</p>
+        </DocumentationSection>
+
+        <DocumentationSection id="builds" icon={Activity} title="Builds, platforms, and toolchains" description="Use repository versions automatically or choose a per-project override.">
+          <div className="docs-card-grid">
+            <article className="docs-mini-card"><Smartphone size={18} /><strong>Android</strong><p>Build an APK for direct installation, an AAB for Google Play, or both outputs in one run.</p></article>
+            <article className="docs-mini-card"><Smartphone size={18} /><strong>iOS</strong><p>Build an unsigned IPA for validation or configure Apple signing for distribution and App Store Connect.</p></article>
+            <article className="docs-mini-card"><Code2 size={18} /><strong>Flutter</strong><p>SmartBuilder detects FVM and Flutter project configuration, then builds through the Flutter CLI.</p></article>
+            <article className="docs-mini-card"><Code2 size={18} /><strong>React Native</strong><p>SmartBuilder detects Node, Java, Gradle, AGP, and Kotlin requirements before running the native build.</p></article>
+          </div>
+          <h3>Version selection</h3><div className="docs-two-column"><div><h4>Auto-detect from repository</h4><p className="docs-copy">Recommended for most projects. SmartBuilder reads files such as <code>.nvmrc</code>, <code>.node-version</code>, <code>package.json</code>, the Gradle wrapper, Android Gradle Plugin configuration, Kotlin configuration, and Flutter/FVM files.</p></div><div><h4>Explicit overrides</h4><p className="docs-copy">Open a project, choose versions in <strong>Build toolchain</strong>, and save them. Overrides are stored per project and sent to every subsequent GitHub Actions run.</p></div></div>
+          <div className="docs-callout"><Settings2 size={16} /><div><strong>Existing repository configuration remains authoritative.</strong><p>SmartBuilder does not upgrade application dependencies just to make a build pass. A dependency or application-code incompatibility must be fixed in the repository.</p></div></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="monitoring" icon={Terminal} title="Monitor, cancel, and retry builds" description="Build details mirror the GitHub Actions job without requiring users to leave SmartBuilder.">
+          <div className="docs-two-column">
+            <div><h3>Live execution view</h3><ul className="docs-list"><li>Only the selected platform and executed workflow nodes are shown.</li><li>Successful, running, failed, waiting, and skipped states use distinct colors.</li><li>Select a node to expand its console output.</li><li>Logs can be collapsed and copied from the console toolbar.</li><li>The page polls for updates while a build remains active.</li></ul></div>
+            <div><h3>Build controls</h3><ul className="docs-list"><li><strong>Cancel build</strong> is available while a run is queued or running.</li><li>Cancellation is forwarded to GitHub Actions and can take a few seconds to settle.</li><li><strong>Retry build</strong> appears for failed or canceled builds and creates a fresh build record.</li><li><strong>Open GitHub</strong> remains available for the original GitHub run.</li></ul></div>
+          </div>
+          <div className="docs-status-row">{['Queued', 'Running', 'Succeeded', 'Failed', 'Canceled'].map((status) => <State key={status} value={status} />)}</div>
+          <div className="docs-callout docs-callout-warning"><AlertTriangle size={16} /><div><strong>Cancellation is not deletion.</strong><p>The canceled build and its logs remain in build history for audit and troubleshooting. Artifacts are available only if GitHub uploaded them before the run stopped.</p></div></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="artifacts" icon={FileArchive} title="Artifacts and downloads" description="Successful build packages are indexed from GitHub Actions and presented in SmartBuilder.">
+          <div className="docs-table-wrap"><table className="docs-table"><thead><tr><th>Format</th><th>Purpose</th><th>Signing</th><th>Download</th></tr></thead><tbody>
+            <tr><td><code>APK</code></td><td>Android testing and direct installation</td><td>Optional for debug; required for release</td><td>APK or complete ZIP</td></tr>
+            <tr><td><code>AAB</code></td><td>Google Play release package</td><td>Required</td><td>AAB or complete ZIP</td></tr>
+            <tr><td><code>IPA</code></td><td>iOS package</td><td>Unsigned for validation; signed for distribution</td><td>IPA or complete ZIP</td></tr>
+            <tr><td><code>ZIP</code></td><td>Original GitHub Actions artifact archive</td><td>Contains the generated files as uploaded</td><td>Complete archive</td></tr>
+          </tbody></table></div>
+          <div className="docs-actions"><button className="secondary-button" onClick={() => onNavigate('Artifacts')}><Download size={15} />Open artifacts</button></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="releases" icon={Store} title="Signing and store publishing" description="Building a package and publishing it are separate choices.">
+          <div className="docs-two-column">
+            <div><h3>Android release</h3><ul className="docs-list"><li>Upload a <code>.jks</code> or <code>.keystore</code> file.</li><li>Provide the keystore password, key alias, key password, and application package name.</li><li>Optionally upload a Google Play service-account JSON key.</li><li>Choose internal, alpha, beta, or production as the default Play track.</li></ul></div>
+            <div><h3>iOS release</h3><ul className="docs-list"><li>Upload the Apple distribution certificate and its password.</li><li>Upload the matching provisioning profile and provide the bundle identifier.</li><li>Optionally configure App Store Connect API credentials for direct upload.</li><li>Apple may continue processing or reviewing the upload after SmartBuilder succeeds.</li></ul></div>
+          </div>
+          <div className="docs-callout docs-callout-info"><KeyRound size={16} /><div><strong>Build only is always available.</strong><p>Users can generate and download an unsigned or locally signed package without publishing it. Store credentials are required only when <strong>Build and publish</strong> is selected.</p></div></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="deployment" icon={Layers3} title="Production deployment" description="Recommended services for the frontend, API, persistence, and asynchronous work.">
+          <div className="docs-architecture">
+            <article><span>01</span><div><strong>Frontend · Vercel</strong><p>Deploy the Next.js web app and set its public backend URL.</p></div></article>
+            <article><span>02</span><div><strong>API + worker · Render Web Service</strong><p>Run the Go API and queue worker in the same free web service with <code>RUN_WORKER=true</code>.</p></div></article>
+            <article><span>03</span><div><strong>Database · MongoDB Atlas</strong><p>Persist users, projects, builds, artifacts, settings, and integration metadata.</p></div></article>
+            <article><span>04</span><div><strong>Queue · Render Key Value</strong><p>Redis-compatible storage coordinates background jobs; it does not execute the worker itself.</p></div></article>
+            <article><span>05</span><div><strong>Runner · GitHub Actions</strong><p>Executes the actual Android and iOS build jobs and stores temporary artifacts.</p></div></article>
+          </div>
+          <h3>Core backend environment variables</h3><div className="docs-env-grid">{[
+            ['APP_ENV', 'production'], ['HTTP_ADDRESS', ':10000'], ['RUN_WORKER', 'true'], ['MONGODB_URI', 'MongoDB connection string'], ['MONGODB_DATABASE', 'smartbuilder'], ['REDIS_ADDRESS', 'Internal Redis/Key Value URL'], ['REDIS_PASSWORD', 'Provider password when required'], ['REDIS_DB', '1'], ['GITHUB_APP_ID', 'GitHub App ID'], ['GITHUB_APP_PRIVATE_KEY', 'PEM private key'], ['GITHUB_CLIENT_ID', 'GitHub App client ID'], ['GITHUB_CLIENT_SECRET', 'GitHub App client secret'], ['GITHUB_WEBHOOK_SECRET', 'Webhook signing secret'], ['GITHUB_TOKEN_ENCRYPTION_KEY_BASE64', '32-byte Base64 key'],
+          ].map(([key, value]) => <div key={key}><code>{key}</code><span>{value}</span></div>)}</div>
+          <p className="docs-footnote">Use the provider&apos;s internal Redis URL when the API and Key Value service share the same Render region. The Vercel frontend should use the public HTTPS URL of the Render web service.</p>
+        </DocumentationSection>
+
+        <DocumentationSection id="security" icon={ShieldCheck} title="Security model" description="Keep credentials out of source control and expose only the access each service needs.">
+          <div className="docs-card-grid docs-security-grid">
+            <article className="docs-mini-card"><KeyRound size={18} /><strong>Secrets</strong><p>Never commit <code>.env</code>, private keys, signing certificates, keystores, or service-account JSON files.</p></article>
+            <article className="docs-mini-card"><ShieldCheck size={18} /><strong>GitHub access</strong><p>Prefer selected repositories and the minimum GitHub App permissions required by the workflow.</p></article>
+            <article className="docs-mini-card"><Users size={18} /><strong>User isolation</strong><p>Workspace resources are fetched for the authenticated user; build records and projects are not shared globally.</p></article>
+            <article className="docs-mini-card"><Store size={18} /><strong>Release credentials</strong><p>Signing and publishing values are written as encrypted GitHub Actions secrets and are not returned in API responses.</p></article>
+          </div>
+          <div className="docs-callout docs-callout-warning"><AlertTriangle size={16} /><div><strong>Rotate any secret exposed in a screenshot or chat.</strong><p>This includes MongoDB credentials, GitHub client secrets, webhook secrets, private keys, keystore passwords, and store API keys.</p></div></div>
+        </DocumentationSection>
+
+        <DocumentationSection id="troubleshooting" icon={CircleHelp} title="Troubleshooting" description="Common symptoms, likely causes, and the next action to take.">
+          <div className="docs-troubleshooting">
+            {[
+              ['Build stays queued', 'Open the build details page. Confirm the GitHub run exists, the app installation can access the repository, and a suitable GitHub-hosted runner is available.'],
+              ['Dashboard does not update', 'Verify the frontend points to the deployed API, the API is reachable, webhook deliveries succeed, and the page polling request is not blocked by CORS or authentication.'],
+              ['Repository is missing', 'Configure the GitHub App installation, add the repository, approve any new permissions, then use Refresh repositories.'],
+              ['React Native build fails', 'Expand Build Android and copy the complete log. Dependency, Gradle, Java, Kotlin, native-module, and application-code failures originate in the repository even though SmartBuilder launches the build.'],
+              ['Gradle reports low memory', 'The build may still complete. If it fails with an out-of-memory error, increase org.gradle.jvmargs in the repository gradle.properties file.'],
+              ['Artifact download times out', 'Refresh artifacts and try again. Large archives are streamed from GitHub; network latency or an expired GitHub artifact can interrupt the request.'],
+              ['iOS succeeds but cannot be installed', 'An unsigned IPA proves the code compiled but is not distributable. Configure Apple signing and rebuild for a device or store release.'],
+              ['Store upload is skipped', 'The build was started as Build only, credentials are incomplete, or the selected platform/output does not support that store.'],
+            ].map(([problem, answer]) => <details key={problem}><summary><span>{problem}</span><ChevronDown size={15} /></summary><p>{answer}</p></details>)}
+          </div>
+          <div className="docs-callout"><Terminal size={16} /><div><strong>When asking for help</strong><p>Include the project runtime, platform, output type, build ID, failed step name, and copied console output. Remove passwords, tokens, and private keys first.</p></div></div>
+        </DocumentationSection>
+      </div>
+    </div>
+  </>
+}
+
 function Informational({ active, onNavigate }: Props) {
   const status = active === 'Status'
   const title = status ? 'System status' : active
@@ -886,6 +1022,7 @@ export function SectionPage(props: Props) {
   if (props.active === 'Workflows') return <Workflows {...props} />
   if (props.active === 'Artifacts') return <Artifacts {...props} />
   if (props.active === 'Deployments') return <Deployments {...props} />
+  if (props.active === 'Docs') return <DocumentationPage {...props} />
   if (['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(props.active)) return <SettingsPage {...props} />
   if (props.active === 'New project') return <ProjectSetupForm {...props} />
   if (['New build', 'New workflow', 'New deployment', 'Invite member'].includes(props.active)) return <ActionForm {...props} />
