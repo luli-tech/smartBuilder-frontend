@@ -70,9 +70,11 @@ export type Preview = {
   project_id?: string
   build_id?: string
   name: string
-  platform: 'android' | 'ios'
-  appetize_build_id: string
-  embed_url: string
+  platform: 'android'
+  provider: string
+  session_id?: string
+  embed_url?: string
+  session_expires_at?: string
   status: string
   error?: string
   screenshots: PreviewScreenshot[]
@@ -146,7 +148,9 @@ export const backend = {
   cancelBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/cancel`, { method: 'POST', body: '{}' }),
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
   createPreview: (artifactID: string) => api<{ workspace: Workspace }>('/previews', { method: 'POST', body: JSON.stringify({ artifact_id: artifactID }) }),
-  savePreviewScreenshot: (previewID: string, input: { name: string; mime_type: string; data_base64: string }) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/screenshots`, { method: 'POST', body: JSON.stringify(input) }),
+  startPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'POST', body: '{}' }),
+  stopPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'DELETE' }),
+  capturePreviewScreenshot: (previewID: string, input: { name: string }) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session/screenshots`, { method: 'POST', body: JSON.stringify(input) }),
   addWorkflow: (input: { name: string; detail: string; trigger: string }) => api<{ workspace: Workspace }>('/workflows', { method: 'POST', body: JSON.stringify(input) }),
   addDeployment: (input: { project: string; target: string; version: string }) => api<{ workspace: Workspace }>('/deployments', { method: 'POST', body: JSON.stringify(input) }),
   inviteMember: (input: { name: string; email: string; role: string }) => api<{ workspace: Workspace }>('/members', { method: 'POST', body: JSON.stringify(input) }),
