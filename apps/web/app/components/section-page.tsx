@@ -815,8 +815,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       const result = await backend.startPreviewSession(activePreview.id)
       onWorkspaceChange(result.workspace)
       setStarting(false)
-      onNotice('Android is booting. The app will install automatically when the phone is ready.')
-      await installApp(activePreview.id)
+      onNotice('Android is booting. SmartBuilder queued the APK installation on the server, so you can safely refresh this page.')
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not start the Android device.')
     } finally { setStarting(false) }
