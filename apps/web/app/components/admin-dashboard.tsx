@@ -11,6 +11,8 @@ import { EmulatorOperations } from './emulator-operations'
 type Props = {
   currentUser: User
   onNotice: (message: string) => void
+  initialView?: 'people' | 'emulator'
+  onViewChange?: (view: 'people' | 'emulator') => void
 }
 
 const emptyOverview: AdminOverview = {
@@ -39,8 +41,8 @@ function AdminSkeleton() {
   </div>
 }
 
-export function AdminDashboard({ currentUser, onNotice }: Props) {
-  const [view, setView] = useState<'people' | 'emulator'>('people')
+export function AdminDashboard({ currentUser, onNotice, initialView = 'people', onViewChange }: Props) {
+  const [view, setView] = useState<'people' | 'emulator'>(initialView)
   const [overview, setOverview] = useState<AdminOverview>(emptyOverview)
   const [users, setUsers] = useState<AdminUser[]>([])
   const [search, setSearch] = useState('')
@@ -59,6 +61,11 @@ export function AdminDashboard({ currentUser, onNotice }: Props) {
   const [error, setError] = useState('')
 
   const selectedUser = useMemo(() => users.find((account) => account.id === selectedID) ?? null, [selectedID, users])
+
+  function selectView(next: 'people' | 'emulator') {
+    setView(next)
+    onViewChange?.(next)
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -162,8 +169,8 @@ export function AdminDashboard({ currentUser, onNotice }: Props) {
     </header>
 
     <nav className="admin-tabs" aria-label="Administration sections">
-      <button type="button" className={view === 'people' ? 'active' : ''} onClick={() => setView('people')}><Users size={15} /> People &amp; access</button>
-      <button type="button" className={view === 'emulator' ? 'active' : ''} onClick={() => { setSelectedID(null); setView('emulator') }}><MonitorCog size={15} /> Emulator operations</button>
+      <button type="button" className={view === 'people' ? 'active' : ''} onClick={() => selectView('people')}><Users size={15} /> People &amp; access</button>
+      <button type="button" className={view === 'emulator' ? 'active' : ''} onClick={() => { setSelectedID(null); selectView('emulator') }}><MonitorCog size={15} /> Emulator operations</button>
     </nav>
 
     {view === 'emulator' ? <EmulatorOperations onNotice={onNotice} /> : loading ? <AdminSkeleton /> : <>

@@ -3,9 +3,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import {
   Activity, AlertTriangle, Box, CheckCircle2, CircleGauge, Cpu, Database,
-  HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Square, Trash2, X,
+  HardDrive, MemoryStick, RefreshCw, ScanSearch, Server, ShieldCheck, Square, TerminalSquare, Trash2, Wifi, X,
 } from 'lucide-react'
-import { AdminEmulatorDiagnostics, backend, EmulatorDiagnosticSession } from '../../lib/api'
+import { AdminEmulatorDiagnostics, backend, EmulatorDiagnosticSession, EmulatorSessionInspection } from '../../lib/api'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
 type Props = { onNotice: (message: string) => void }
@@ -42,6 +42,8 @@ export function EmulatorOperations({ onNotice }: Props) {
   const [action, setAction] = useState('')
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+  const [inspection, setInspection] = useState<EmulatorSessionInspection | null>(null)
+  const [inspecting, setInspecting] = useState('')
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true)
@@ -85,6 +87,18 @@ export function EmulatorOperations({ onNotice }: Props) {
       setError(operationError instanceof Error ? operationError.message : 'The emulator operation failed.')
     } finally {
       setAction('')
+    }
+  }
+
+  async function inspect(session: EmulatorDiagnosticSession) {
+    setInspecting(session.id)
+    setError('')
+    try {
+      setInspection(await backend.inspectAdminEmulatorSession(session.id))
+    } catch (inspectionError) {
+      setError(inspectionError instanceof Error ? inspectionError.message : 'Could not inspect the emulator session.')
+    } finally {
+      setInspecting('')
     }
   }
 
@@ -137,7 +151,7 @@ export function EmulatorOperations({ onNotice }: Props) {
           <span className={`emulator-session-dot status-${session.status}`} />
           <div className="emulator-session-main"><strong>{session.id}</strong><small>{session.container_name}</small>{session.error && <p>{session.error}</p>}</div>
           <div className="emulator-session-meta"><span>{session.status}</span><small>Expires {dateTime(session.expires_at)}</small></div>
-          <button type="button" aria-label={`Stop session ${session.id}`} disabled={Boolean(action)} onClick={() => setConfirmation({ kind: 'stop', session })}><Square size={14} /> Stop</button>
+          <div className="emulator-session-actions"><button className="inspect" type="button" disabled={Boolean(action) || Boolean(inspecting)} onClick={() => void inspect(session)}><ScanSearch size={14} className={inspecting === session.id ? 'spin' : ''} /> {inspecting === session.id ? 'Checking…' : 'Run diagnostics'}</button><button type="button" aria-label={`Stop session ${session.id}`} disabled={Boolean(action) || Boolean(inspecting)} onClick={() => setConfirmation({ kind: 'stop', session })}><Square size={14} /> Stop</button></div>
         </article>)}</div> : <div className="emulator-ops-empty"><Box size={21} /><strong>No active emulator sessions</strong><p>The host is available for the next preview.</p></div>}
       </section>
 
@@ -154,6 +168,29 @@ export function EmulatorOperations({ onNotice }: Props) {
         <h2 id="emulator-confirm-title">{confirmation.kind === 'cleanup' ? 'Clear stale containers?' : confirmation.kind === 'reset' ? 'Reset the emulator pool?' : 'Stop this emulator session?'}</h2>
         <p>{confirmation.kind === 'cleanup' ? 'Only emulator containers no longer tracked by the host will be removed.' : confirmation.kind === 'reset' ? 'Every active emulator session will stop. Users can start a fresh device afterward.' : `Session ${confirmation.session?.id} and its Android device will stop immediately.`}</p>
         <div><button className="secondary-button" type="button" disabled={Boolean(action)} onClick={() => setConfirmation(null)}>Cancel</button><button className="admin-danger-button" type="button" disabled={Boolean(action)} onClick={() => void execute()}>{action ? 'Working…' : confirmation.kind === 'cleanup' ? 'Clear stale' : confirmation.kind === 'reset' ? 'Reset pool' : 'Stop session'}</button></div>
+      </section>
+    </div>}
+
+    {inspection && <div className="emulator-inspection-layer" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setInspection(null) }}>
+      <section className="emulator-inspection" role="dialog" aria-modal="true" aria-labelledby="emulator-inspection-title">
+        <header><div><span>Structured runtime report</span><h2 id="emulator-inspection-title">Session diagnostics</h2><p>{inspection.session.id} · checked {dateTime(inspection.checked_at)}</p></div><button type="button" onClick={() => setInspection(null)} aria-label="Close diagnostics"><X size={18} /></button></header>
+        <div className="emulator-inspection-scroll">
+          <div className="emulator-inspection-summary">
+            <article><Server size={17} /><span><small>Container</small><strong>{inspection.container.state || 'Unknown'}</strong><p>{inspection.container.restart_count} restarts · exit {inspection.container.exit_code}</p></span></article>
+            <article className={inspection.container.oom_killed ? 'danger' : ''}><MemoryStick size={17} /><span><small>Memory</small><strong>{inspection.container.memory_percent || 'Unknown'}</strong><p>{inspection.container.oom_killed ? 'OOM kill detected' : inspection.container.memory_usage || 'No OOM kill'}</p></span></article>
+            <article className={inspection.android.boot_completed === '1' ? '' : 'warning'}><Wifi size={17} /><span><small>Android / ADB</small><strong>{inspection.android.boot_completed === '1' ? 'Booted' : inspection.android.device_status || 'Not ready'}</strong><p>{inspection.android.adb_devices.length} connected device</p></span></article>
+            <article className={inspection.android.qemu_processes.length ? '' : 'danger'}><Cpu size={17} /><span><small>QEMU</small><strong>{inspection.android.qemu_processes.length ? 'Running' : 'Not detected'}</strong><p>{inspection.container.cpu_percent || 'No CPU reading'} · {inspection.container.pids || '0'} PIDs</p></span></article>
+          </div>
+
+          {inspection.warnings.length > 0 && <div className="emulator-inspection-warnings"><AlertTriangle size={16} /><div><strong>Some checks could not complete</strong>{inspection.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
+
+          <div className="emulator-inspection-grid">
+            <section><h3>Android device</h3><dl><div><dt>Status file</dt><dd>{inspection.android.device_status || 'No value'}</dd></div><div><dt>Boot completed</dt><dd>{inspection.android.boot_completed || 'No'}</dd></div><div><dt>KVM access</dt><dd>{inspection.android.kvm_access || 'Unavailable'}</dd></div></dl><h4>ADB devices</h4><pre>{inspection.android.adb_devices.join('\n') || 'No devices/emulators found'}</pre></section>
+            <section><h3>Memory events</h3><dl>{Object.entries(inspection.memory_events).map(([name, value]) => <div key={name}><dt>{name}</dt><dd className={name.includes('oom') && value > 0 ? 'negative' : ''}>{value}</dd></div>)}</dl><h4>QEMU processes</h4><pre>{inspection.android.qemu_processes.join('\n') || 'No live QEMU process detected'}</pre></section>
+          </div>
+
+          <section className="emulator-inspection-logs"><header><TerminalSquare size={16} /><div><h3>Emulator output</h3><p>Recent fixed log tail from the Android container.</p></div></header><div><pre>{inspection.emulator_output.join('\n') || 'No stdout lines available.'}</pre><pre className="stderr">{inspection.emulator_errors.join('\n') || 'No stderr lines available.'}</pre></div></section>
+        </div>
       </section>
     </div>}
   </div>

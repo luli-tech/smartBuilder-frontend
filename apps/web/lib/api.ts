@@ -53,6 +53,33 @@ export type AdminEmulatorDiagnostics = {
   sessions: EmulatorDiagnosticSession[]
   containers: EmulatorDiagnosticContainer[]
 }
+export type EmulatorSessionInspection = {
+  checked_at: string
+  session: EmulatorDiagnosticSession
+  container: {
+    state: string
+    restart_count: number
+    oom_killed: boolean
+    exit_code: number
+    started_at?: string
+    error?: string
+    cpu_percent?: string
+    memory_usage?: string
+    memory_percent?: string
+    pids?: string
+  }
+  android: {
+    device_status?: string
+    adb_devices: string[]
+    boot_completed?: string
+    kvm_access?: string
+    qemu_processes: string[]
+  }
+  memory_events: Record<string, number>
+  emulator_output: string[]
+  emulator_errors: string[]
+  warnings: string[]
+}
 export type Toolchain = {
   flutter_channel: 'stable' | 'beta' | 'master'
   flutter_version: string
@@ -259,6 +286,7 @@ export const backend = {
   updateAdminUserRole: (userID: string, role: UserRole) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   updateAdminUserStatus: (userID: string, status: UserStatus) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   adminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator'),
+  inspectAdminEmulatorSession: (sessionID: string) => api<EmulatorSessionInspection>(`/admin/emulator/sessions/${encodeURIComponent(sessionID)}/inspect`),
   cleanupAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/cleanup', { method: 'POST', body: '{}' }),
   resetAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/reset', { method: 'POST', body: '{}' }),
   stopAdminEmulatorSession: (sessionID: string) => api<AdminEmulatorDiagnostics>(`/admin/emulator/sessions/${encodeURIComponent(sessionID)}`, { method: 'DELETE' }),
