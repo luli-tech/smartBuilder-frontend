@@ -824,7 +824,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const pageWasVisible = useRef(isPageVisible)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
-  const buildScreenshot = selectedArtifact?.downloads.find((download) => download.kind === 'Screenshot')
+  const matchingScreenshotArtifact = selectedArtifact && workspace.artifacts.find((artifact) => artifact.status === 'Ready' && artifact.kind === 'iOS Screenshot' && artifact.project_id === selectedArtifact.project_id && artifact.build_id === selectedArtifact.build_id)
+  const buildScreenshot = selectedArtifact?.downloads.find((download) => download.kind === 'Screenshot') ?? matchingScreenshotArtifact?.downloads.find((download) => download.kind === 'Screenshot')
   const previewPlatform = activePreview?.platform ?? (selectedArtifact?.kind === 'iOS Simulator' ? 'ios' : 'android')
   const platformLabel = previewPlatform === 'ios' ? 'iOS' : 'Android'
   const packageLabel = previewPlatform === 'ios' ? 'iOS app' : 'APK'
@@ -866,6 +867,12 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   useEffect(() => {
     if (!selectedPreviewID && previews[0]) setSelectedPreviewID(previews[0].id)
   }, [previews, selectedPreviewID])
+
+  useEffect(() => {
+    if (!selectedArtifactID || !runnableArtifacts.some((artifact) => artifact.id === selectedArtifactID)) {
+      setSelectedArtifactID(runnableArtifacts[0]?.id ?? '')
+    }
+  }, [runnableArtifacts, selectedArtifactID])
 
   useEffect(() => {
     setError('')
