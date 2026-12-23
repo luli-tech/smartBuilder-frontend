@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, Fragment, memo, type ReactNode, useEffect, useState } from 'react'
+import { FormEvent, Fragment, memo, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
@@ -21,6 +21,7 @@ type Props = {
   onWorkspaceChange: (workspace: Workspace) => void
   onNotice: (message: string) => void
   isAdmin?: boolean
+  isPageVisible?: boolean
 }
 
 function PageHeader({ eyebrow, title, description, action, onAction }: { eyebrow: string; title: string; description: string; action?: string; onAction?: () => void }) {
@@ -42,8 +43,22 @@ function EmptyState({ icon: Icon, title, detail, action, onAction }: { icon: typ
   return <div className="workspace-empty"><div className="simple-page-icon"><Icon size={19} /></div><div><strong>{title}</strong><p>{detail}</p></div><button className="secondary-button" onClick={onAction}>{action} <ArrowRight size={13} /></button></div>
 }
 
-const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src }: { title: string; src: string }) {
-  return <iframe title={title} src={src} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen />
+function liveDeviceURL(src: string, reloadKey?: number) {
+  try {
+    const url = new URL(src)
+    url.searchParams.set('autoconnect', 'true')
+    url.searchParams.set('reconnect', 'true')
+    url.searchParams.set('reconnect_delay', '1000')
+    url.searchParams.set('resize', 'scale')
+    if (reloadKey !== undefined) url.searchParams.set('smartbuilder_view', String(reloadKey))
+    return url.toString()
+  } catch {
+    return src
+  }
+}
+
+const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src, reloadKey, onLoad }: { title: string; src: string; reloadKey: number; onLoad: () => void }) {
+  return <iframe key={reloadKey} title={title} src={liveDeviceURL(src, reloadKey)} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen onLoad={onLoad} />
 })
 
 const defaultToolchain: Toolchain = {
@@ -736,7 +751,7 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
   </>
 }
 
-function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin }: Props) {
+function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin, isPageVisible = true }: Props) {
   const previews = workspace.previews ?? []
   const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
   const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
@@ -753,6 +768,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const [hostStarting, setHostStarting] = useState(false)
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
   const [logsError, setLogsError] = useState('')
+  const [viewerReloadKey, setViewerReloadKey] = useState(0)
+  const [viewerLoading, setViewerLoading] = useState(false)
+  const pageWasVisible = useRef(isPageVisible)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
   const previewPlatform = activePreview?.platform ?? (selectedArtifact?.kind === 'iOS Simulator' ? 'ios' : 'android')
@@ -787,6 +805,12 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                   ? `${activePreview?.status}. SmartBuilder is preparing the live ${deviceLabel}.`
                   : `Start the device first; SmartBuilder will wait for ${platformLabel}, then transfer, install, and launch this ${packageLabel}.`
 
+  function reconnectViewer() {
+    if (!sessionActive) return
+    setViewerLoading(true)
+    setViewerReloadKey((current) => current + 1)
+  }
+
   useEffect(() => {
     if (!selectedPreviewID && previews[0]) setSelectedPreviewID(previews[0].id)
   }, [previews, selectedPreviewID])
@@ -796,6 +820,19 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setLogsError('')
     setSessionLogs({ events: [], device: [] })
   }, [activePreview?.id])
+
+  useEffect(() => {
+    if (isPageVisible && !pageWasVisible.current && sessionActive) reconnectViewer()
+    pageWasVisible.current = isPageVisible
+  }, [isPageVisible, sessionActive])
+
+  useEffect(() => {
+    const reconnectWhenTabReturns = () => {
+      if (document.visibilityState === 'visible' && isPageVisible && sessionActive) reconnectViewer()
+    }
+    document.addEventListener('visibilitychange', reconnectWhenTabReturns)
+    return () => document.removeEventListener('visibilitychange', reconnectWhenTabReturns)
+  }, [isPageVisible, sessionActive])
 
   useEffect(() => {
     if (!previewPendingDelete) return
@@ -1006,10 +1043,14 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                   <span className={`preview-device-state ${previewStatus === 'failed' ? 'preview-device-state-failed' : sessionRunning ? 'preview-device-state-live' : 'preview-device-state-pending'}`} />
                   <span><strong>Live {deviceLabel}</strong><small>{activePreview.status}</small></span>
                 </div>
-                <a className="preview-device-open" href={activePreview.embed_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
+                <div className="preview-device-toolbar-actions">
+                  <button type="button" className="preview-device-reconnect" onClick={reconnectViewer} disabled={viewerLoading} title="Reconnect the live display without restarting Android">{viewerLoading ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}<span>{viewerLoading ? 'Connecting…' : 'Reconnect display'}</span></button>
+                  <a className="preview-device-open" href={liveDeviceURL(activePreview.embed_url)} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
+                </div>
               </div>
               <div className="preview-device-viewport">
-                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} />
+                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} onLoad={() => setViewerLoading(false)} />
+                {viewerLoading && <div className="preview-device-reconnecting" role="status"><LoaderCircle className="auth-spinner" size={18} /><span>Reconnecting to the running {deviceLabel}…</span></div>}
               </div>
             </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
           </div>
