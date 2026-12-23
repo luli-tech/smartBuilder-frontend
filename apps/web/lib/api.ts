@@ -17,6 +17,42 @@ export type AdminUser = User & {
   used_minutes: number
 }
 export type AdminUserList = { users: AdminUser[]; page: number; limit: number; total: number; total_pages: number }
+export type EmulatorResourceUsage = { total_bytes: number; used_bytes: number; available_bytes: number; used_percent: number }
+export type EmulatorDiagnosticSession = {
+  id: string
+  container_name: string
+  status: string
+  error?: string
+  expires_at: string
+  uploaded_bytes: number
+  package_bytes: number
+}
+export type EmulatorDiagnosticContainer = {
+  id: string
+  name: string
+  image: string
+  state: string
+  status: string
+  managed: boolean
+  session_id?: string
+}
+export type AdminEmulatorDiagnostics = {
+  checked_at: string
+  status: string
+  error?: string
+  uptime_seconds: number
+  cpu_count: number
+  load_one: number
+  memory: EmulatorResourceUsage
+  disk: EmulatorResourceUsage
+  docker_version?: string
+  kvm_available: boolean
+  max_sessions: number
+  active_sessions: number
+  starting_sessions: number
+  sessions: EmulatorDiagnosticSession[]
+  containers: EmulatorDiagnosticContainer[]
+}
 export type Toolchain = {
   flutter_channel: 'stable' | 'beta' | 'master'
   flutter_version: string
@@ -222,4 +258,8 @@ export const backend = {
   },
   updateAdminUserRole: (userID: string, role: UserRole) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   updateAdminUserStatus: (userID: string, status: UserStatus) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  adminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator'),
+  cleanupAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/cleanup', { method: 'POST', body: '{}' }),
+  resetAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/reset', { method: 'POST', body: '{}' }),
+  stopAdminEmulatorSession: (sessionID: string) => api<AdminEmulatorDiagnostics>(`/admin/emulator/sessions/${encodeURIComponent(sessionID)}`, { method: 'DELETE' }),
 }

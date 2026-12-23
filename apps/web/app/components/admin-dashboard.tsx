@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity, Ban, Check, ChevronLeft, ChevronRight, Clock3, FolderGit2,
-  RefreshCw, Search, ShieldCheck, UserCog, Users, X,
+  MonitorCog, RefreshCw, Search, ShieldCheck, UserCog, Users, X,
 } from 'lucide-react'
 import { AdminOverview, AdminUser, backend, User, UserRole } from '../../lib/api'
+import { EmulatorOperations } from './emulator-operations'
 
 type Props = {
   currentUser: User
@@ -39,6 +40,7 @@ function AdminSkeleton() {
 }
 
 export function AdminDashboard({ currentUser, onNotice }: Props) {
+  const [view, setView] = useState<'people' | 'emulator'>('people')
   const [overview, setOverview] = useState<AdminOverview>(emptyOverview)
   const [users, setUsers] = useState<AdminUser[]>([])
   const [search, setSearch] = useState('')
@@ -88,7 +90,9 @@ export function AdminDashboard({ currentUser, onNotice }: Props) {
     }
   }, [debouncedSearch, page, role, status])
 
-  useEffect(() => { void loadUsers() }, [loadUsers])
+  useEffect(() => {
+    if (view === 'people') void loadUsers()
+  }, [loadUsers, view])
 
   function openUser(account: AdminUser) {
     setSelectedID(account.id)
@@ -149,15 +153,20 @@ export function AdminDashboard({ currentUser, onNotice }: Props) {
     <header className="admin-header">
       <div>
         <div className="eyebrow"><span className="live-indicator" /> PLATFORM / ADMINISTRATION</div>
-        <h1>People &amp; access</h1>
-        <p>Manage everyone using SmartBuilder, their access, and platform activity.</p>
+        <h1>{view === 'people' ? 'People & access' : 'Emulator operations'}</h1>
+        <p>{view === 'people' ? 'Manage everyone using SmartBuilder, their access, and platform activity.' : 'Monitor and safely control the Android emulator host without opening a terminal.'}</p>
       </div>
-      <button className="secondary-button admin-refresh" type="button" onClick={() => void loadUsers(true)} disabled={refreshing}>
+      {view === 'people' && <button className="secondary-button admin-refresh" type="button" onClick={() => void loadUsers(true)} disabled={refreshing}>
         <RefreshCw size={15} className={refreshing ? 'spin' : ''} /> Refresh
-      </button>
+      </button>}
     </header>
 
-    {loading ? <AdminSkeleton /> : <>
+    <nav className="admin-tabs" aria-label="Administration sections">
+      <button type="button" className={view === 'people' ? 'active' : ''} onClick={() => setView('people')}><Users size={15} /> People &amp; access</button>
+      <button type="button" className={view === 'emulator' ? 'active' : ''} onClick={() => { setSelectedID(null); setView('emulator') }}><MonitorCog size={15} /> Emulator operations</button>
+    </nav>
+
+    {view === 'emulator' ? <EmulatorOperations onNotice={onNotice} /> : loading ? <AdminSkeleton /> : <>
       <div className="admin-metrics">
         <article><span><Users size={17} /></span><div><small>Total people</small><strong>{overview.total_users}</strong><p>{overview.active_users} active</p></div></article>
         <article><span><ShieldCheck size={17} /></span><div><small>Administrators</small><strong>{overview.administrators}</strong><p>Full platform access</p></div></article>
@@ -200,7 +209,7 @@ export function AdminDashboard({ currentUser, onNotice }: Props) {
       </div>
     </>}
 
-    {selectedUser && <div className="admin-drawer-layer" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setSelectedID(null) }}>
+    {view === 'people' && selectedUser && <div className="admin-drawer-layer" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setSelectedID(null) }}>
       <aside className="admin-drawer" role="dialog" aria-modal="true" aria-labelledby="admin-user-title">
         <div className="admin-drawer-head"><div><span>Manage account</span><h2 id="admin-user-title">{selectedUser.name}</h2></div><button type="button" onClick={() => setSelectedID(null)} aria-label="Close account details"><X size={18} /></button></div>
         <div className="admin-drawer-profile"><span>{initials(selectedUser.name)}</span><div><strong>{selectedUser.name}</strong><p>{selectedUser.email}</p><small>Joined {joinedDate(selectedUser.created_at)}</small></div></div>
