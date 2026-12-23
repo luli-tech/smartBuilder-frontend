@@ -738,11 +738,15 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [screenshotName, setScreenshotName] = useState('Screen 1')
   const [provisioning, setProvisioning] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [installing, setInstalling] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
-  const sessionRunning = activePreview?.status.toLowerCase() === 'running' && Boolean(activePreview.embed_url)
+  const previewStatus = activePreview?.status.toLowerCase() ?? ''
+  const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
+  const sessionRunning = previewStatus === 'running' && sessionActive
+  const sessionPending = sessionActive && ['booting', 'device ready', 'preparing app', 'uploading apk', 'installing app'].includes(previewStatus)
 
   useEffect(() => {
     if (!selectedPreviewID && previews[0]) setSelectedPreviewID(previews[0].id)
@@ -751,6 +755,21 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   useEffect(() => {
     setError('')
   }, [activePreview?.id])
+
+  useEffect(() => {
+    if (!activePreview?.id || !sessionPending) return
+    let cancelled = false
+    const refresh = async () => {
+      try {
+        const result = await backend.previewSession(activePreview.id)
+        if (!cancelled) onWorkspaceChange(result.workspace)
+      } catch (requestError) {
+        if (!cancelled) setError(requestError instanceof Error ? requestError.message : 'Could not refresh the Android device status.')
+      }
+    }
+    const timer = window.setInterval(refresh, 3000)
+    return () => { cancelled = true; window.clearInterval(timer) }
+  }, [activePreview?.id, sessionPending, onWorkspaceChange])
 
   async function createPreview() {
     if (!selectedArtifactID) return
@@ -772,10 +791,22 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     try {
       const result = await backend.startPreviewSession(activePreview.id)
       onWorkspaceChange(result.workspace)
-      onNotice('Self-hosted Android device started.')
+      setStarting(false)
+      onNotice('Android is booting. The app will install automatically when the phone is ready.')
+      await installApp(activePreview.id)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not start the Android device.')
     } finally { setStarting(false) }
+  }
+
+  async function installApp(previewID: string) {
+    setInstalling(true); setError('')
+    try {
+      const result = await backend.installPreviewApp(previewID)
+      onWorkspaceChange(result.workspace)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not transfer the app to the Android device.')
+    } finally { setInstalling(false) }
   }
 
   async function stopDevice() {
@@ -828,10 +859,10 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
 
       <section className="workspace-panel preview-stage-panel">
         {activePreview ? <>
-          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{sessionRunning ? 'Use the live device normally, then capture each page with a descriptive name.' : 'Start an isolated Android emulator with this exact APK installed.'}</p>{activePreview.session_expires_at && sessionRunning && <small className="preview-session-meta">Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionRunning ? <button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting emulator…' : 'Start device'}</button>}</div></div>
-          <div className={`preview-device-canvas ${sessionRunning ? '' : 'preview-device-canvas-fallback'}`}>{sessionRunning && activePreview.embed_url ? <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" /> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>Device is currently stopped</h3><p>Start the device to boot a private Android emulator, install this APK, and interact with it here through noVNC.</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting emulator…' : 'Start Android device'}</button><small>The emulator consumes host resources only while this session is active.</small></div>}</div>
+          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{sessionRunning ? 'The app is installed and ready. Use the live device normally, then capture each important screen.' : sessionActive ? `${activePreview.status}. You can watch the phone boot while SmartBuilder transfers and installs the app.` : 'Start the phone first; SmartBuilder will then transfer, install, and launch this APK.'}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={() => installApp(activePreview.id)} disabled={installing}>{installing ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{installing ? 'Retrying…' : 'Retry app install'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || installing}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start device'}</button>}</div></div>
+          <div className={`preview-device-canvas ${sessionActive ? '' : 'preview-device-canvas-fallback'}`}>{sessionActive && activePreview.embed_url ? <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" /> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>Device is currently stopped</h3><p>Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || installing}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start Android device'}</button><small>The emulator consumes host resources only while this session is active.</small></div>}</div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
-          {error && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
+          {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
           {activePreview.screenshots.length > 0 ? <div className="preview-gallery">{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
         </> : <div className="preview-stage-empty"><MonitorPlay size={24} /><strong>Select or create a preview</strong><p>Your interactive phone and captured screens will appear here.</p></div>}
@@ -1107,7 +1138,7 @@ function DocumentationPage({ onNavigate }: Props) {
 
         <DocumentationSection id="previews" icon={MonitorPlay} title="Interactive Android previews and screenshots" description="Run the APK that was actually built on a private self-hosted emulator without installing it on a local phone.">
           <div className="docs-two-column">
-            <div><h3>Create a preview</h3><ol className="docs-list"><li>Build an <strong>APK</strong>. Google Play AAB files cannot be launched directly.</li><li>Open <strong>Previews</strong>, choose the APK artifact, and create its preview.</li><li>Choose <strong>Start device</strong>. SmartBuilder boots an isolated Android emulator, installs the APK, and streams the device through noVNC.</li></ol></div>
+            <div><h3>Create a preview</h3><ol className="docs-list"><li>Build an <strong>APK</strong>. Google Play AAB files cannot be launched directly.</li><li>Open <strong>Previews</strong>, choose the APK artifact, and create its preview.</li><li>Choose <strong>Start device</strong>. The phone appears while Android boots; SmartBuilder then transfers the APK in small chunks, installs it, and launches the app.</li></ol></div>
             <div><h3>Session lifecycle</h3><ol className="docs-list"><li>The emulator consumes host resources only while its session is active.</li><li>Choose <strong>Stop device</strong> when testing is complete, or allow the configured session TTL to stop it automatically.</li><li>Each session is private and uses a short-lived, unguessable viewing URL.</li></ol></div>
           </div>
           <h3>Create a visual tour</h3><p className="docs-copy">Navigate to an important screen, give it a useful name such as <strong>Sign in</strong> or <strong>Checkout confirmation</strong>, and choose <strong>Capture screen</strong>. Repeat this for each page you want to document. SmartBuilder stores up to 12 private screenshots per preview and shows them as a reusable gallery.</p>

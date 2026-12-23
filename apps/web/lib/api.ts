@@ -108,7 +108,45 @@ export type Workspace = {
   settings: Settings
 }
 
-type APIError = { error?: { message?: string } }
+type APIError = {
+  error?: { message?: unknown } | string
+  message?: unknown
+  detail?: unknown
+}
+
+function getAPIErrorMessage(body: unknown, rawBody: string, status: number): string {
+  if (body && typeof body === 'object') {
+    const payload = body as APIError
+
+    if (typeof payload.error === 'string' && payload.error.trim()) {
+      return payload.error.trim()
+    }
+
+    if (
+      payload.error &&
+      typeof payload.error === 'object' &&
+      typeof payload.error.message === 'string' &&
+      payload.error.message.trim()
+    ) {
+      return payload.error.message.trim()
+    }
+
+    if (typeof payload.message === 'string' && payload.message.trim()) {
+      return payload.message.trim()
+    }
+
+    if (typeof payload.detail === 'string' && payload.detail.trim()) {
+      return payload.detail.trim()
+    }
+  }
+
+  const text = rawBody.trim()
+  if (text && !text.startsWith('<')) {
+    return text.slice(0, 500)
+  }
+
+  return `The request could not be completed (HTTP ${status}).`
+}
 
 export class UnauthorizedError extends Error {}
 
@@ -118,13 +156,23 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
-  const body = await response.json().catch(() => ({})) as T & APIError
+  const rawBody = await response.text()
+  let body: unknown = {}
+
+  if (rawBody) {
+    try {
+      body = JSON.parse(rawBody)
+    } catch {
+      body = rawBody
+    }
+  }
+
   if (!response.ok) {
-    const message = body.error?.message || 'The request could not be completed.'
+    const message = getAPIErrorMessage(body, rawBody, response.status)
     if (response.status === 401) throw new UnauthorizedError(message)
     throw new Error(message)
   }
-  return body
+  return body as T
 }
 
 export const backend = {
@@ -149,6 +197,8 @@ export const backend = {
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
   createPreview: (artifactID: string) => api<{ workspace: Workspace }>('/previews', { method: 'POST', body: JSON.stringify({ artifact_id: artifactID }) }),
   startPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'POST', body: '{}' }),
+  previewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`),
+  installPreviewApp: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session/install`, { method: 'POST', body: '{}' }),
   stopPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'DELETE' }),
   capturePreviewScreenshot: (previewID: string, input: { name: string }) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session/screenshots`, { method: 'POST', body: JSON.stringify(input) }),
   addWorkflow: (input: { name: string; detail: string; trigger: string }) => api<{ workspace: Workspace }>('/workflows', { method: 'POST', body: JSON.stringify(input) }),
