@@ -6,7 +6,7 @@ import {
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
-import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, Project, Settings, Toolchain, Workspace } from '../../lib/api'
+import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
 
 type Props = {
@@ -742,6 +742,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [stopping, setStopping] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
+  const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
+  const [logsError, setLogsError] = useState('')
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const previewStatus = activePreview?.status.toLowerCase() ?? ''
   const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
@@ -754,6 +756,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
 
   useEffect(() => {
     setError('')
+    setLogsError('')
+    setSessionLogs({ events: [], device: [] })
   }, [activePreview?.id])
 
   useEffect(() => {
@@ -770,6 +774,25 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     const timer = window.setInterval(refresh, 3000)
     return () => { cancelled = true; window.clearInterval(timer) }
   }, [activePreview?.id, sessionPending, onWorkspaceChange])
+
+  useEffect(() => {
+    if (!activePreview?.id || !sessionActive) return
+    let cancelled = false
+    const refreshLogs = async () => {
+      try {
+        const result = await backend.previewSessionLogs(activePreview.id)
+        if (!cancelled) {
+          setSessionLogs(result.logs)
+          setLogsError('')
+        }
+      } catch (requestError) {
+        if (!cancelled) setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
+      }
+    }
+    void refreshLogs()
+    const timer = window.setInterval(refreshLogs, 5000)
+    return () => { cancelled = true; window.clearInterval(timer) }
+  }, [activePreview?.id, sessionActive])
 
   async function createPreview() {
     if (!selectedArtifactID) return
@@ -880,6 +903,14 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
           </div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
           {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}
+          <section className="preview-log-panel" aria-label="Android device logs">
+            <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>Emulator, APK installation, app launch, and recent Android output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live · refreshes every 5s</span>}</div>
+            <div className="preview-log-grid">
+              <div className="preview-process-log" aria-live="polite"><div className="preview-log-column-heading"><strong>Installation process</strong><span>{sessionLogs.events.length} events</span></div><div className="preview-log-scroll">{sessionLogs.events.length > 0 ? sessionLogs.events.map((entry, index) => <div className={`preview-process-event preview-process-event-${entry.level}`} key={`${entry.timestamp}-${entry.source}-${index}`}><time>{new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><span>{entry.source}</span><p>{entry.message}</p></div>) : <div className="preview-log-empty"><Clock3 size={15} /><span>{sessionActive ? 'Waiting for the first emulator event…' : 'Start the device to see its boot and installation process.'}</span></div>}</div></div>
+              <div className="preview-device-log"><div className="preview-log-column-heading"><strong>Android logcat</strong><span>Latest {sessionLogs.device.length} lines</span></div><div className="preview-log-terminal">{sessionLogs.device.length > 0 ? sessionLogs.device.map((line, index) => <code key={`${index}-${line.slice(0, 32)}`}>{line}</code>) : <div className="preview-log-empty"><Terminal size={15} /><span>{sessionLogs.device_error || (sessionActive ? 'Waiting for Android log output…' : 'Android output will appear here after the device starts.')}</span></div>}</div></div>
+            </div>
+            {logsError && <div className="preview-log-warning"><AlertTriangle size={14} /><span>{logsError}</span></div>}
+          </section>
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
           {activePreview.screenshots.length > 0 ? <div className="preview-gallery">{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
         </> : <div className="preview-stage-empty"><MonitorPlay size={24} /><strong>Select or create a preview</strong><p>Your interactive phone and captured screens will appear here.</p></div>}

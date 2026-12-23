@@ -81,6 +81,8 @@ export type Preview = {
   created_at: string
   updated_at: string
 }
+export type PreviewSessionEvent = { timestamp: string; level: string; source: string; message: string }
+export type PreviewSessionLogs = { events: PreviewSessionEvent[]; device: string[]; device_error?: string }
 export type Deployment = { id: string; build_id?: string; project: string; target: string; version: string; status: string; date: string }
 export type Member = { id: string; name: string; email: string; role: string }
 export type Settings = {
@@ -198,6 +200,7 @@ export const backend = {
   createPreview: (artifactID: string) => api<{ workspace: Workspace }>('/previews', { method: 'POST', body: JSON.stringify({ artifact_id: artifactID }) }),
   startPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'POST', body: '{}' }),
   previewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`),
+  previewSessionLogs: (previewID: string) => api<{ logs: PreviewSessionLogs }>(`/previews/${encodeURIComponent(previewID)}/session/logs`),
   installPreviewApp: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session/install`, { method: 'POST', body: '{}' }),
   stopPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'DELETE' }),
   capturePreviewScreenshot: (previewID: string, input: { name: string }) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session/screenshots`, { method: 'POST', body: JSON.stringify(input) }),
