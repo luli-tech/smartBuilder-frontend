@@ -740,6 +740,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [starting, setStarting] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [deletingPreviewID, setDeletingPreviewID] = useState('')
+  const [previewPendingDelete, setPreviewPendingDelete] = useState<{ id: string; name: string } | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
@@ -776,6 +778,15 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     setLogsError('')
     setSessionLogs({ events: [], device: [] })
   }, [activePreview?.id])
+
+  useEffect(() => {
+    if (!previewPendingDelete) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !deletingPreviewID) setPreviewPendingDelete(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [previewPendingDelete, deletingPreviewID])
 
   useEffect(() => {
     if (!activePreview?.id || !sessionActive) return
@@ -855,17 +866,24 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     } finally { setStopping(false) }
   }
 
-  async function deletePreview(previewID: string, previewName: string) {
-    if (!window.confirm(`Delete “${previewName}”? Its saved screenshots and failed session record will also be removed.`)) return
-    setDeletingPreviewID(previewID); setError('')
+  function requestPreviewDelete(previewID: string, previewName: string) {
+    setDeleteError('')
+    setPreviewPendingDelete({ id: previewID, name: previewName })
+  }
+
+  async function deletePreview() {
+    if (!previewPendingDelete) return
+    const { id: previewID } = previewPendingDelete
+    setDeletingPreviewID(previewID); setError(''); setDeleteError('')
     try {
       const result = await backend.deletePreview(previewID)
       onWorkspaceChange(result.workspace)
       const remaining = result.workspace.previews ?? []
       setSelectedPreviewID(remaining[0]?.id ?? '')
+      setPreviewPendingDelete(null)
       onNotice('Preview removed. Its emulator session and saved screenshots were cleaned up.')
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not delete the preview.')
+      setDeleteError(requestError instanceof Error ? requestError.message : 'Could not delete the preview.')
     } finally { setDeletingPreviewID('') }
   }
 
@@ -927,7 +945,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
                 <span><strong>{preview.name}</strong><small><span className={`preview-list-status ${failed ? 'preview-list-status-failed' : ''}`}>{preview.status}</span> · {preview.screenshots.length} screens</small></span>
                 <ChevronRight size={15} />
               </button>
-              {canDelete && <button type="button" className="preview-list-delete" onClick={() => void deletePreview(preview.id, preview.name)} disabled={deletingPreviewID === preview.id} aria-label={`Delete ${preview.name}`} title="Delete preview">{deletingPreviewID === preview.id ? <LoaderCircle className="auth-spinner" size={15} /> : <Trash2 size={15} />}</button>}
+              {canDelete && <button type="button" className="preview-list-delete" onClick={() => requestPreviewDelete(preview.id, preview.name)} disabled={deletingPreviewID === preview.id} aria-label={`Delete ${preview.name}`} title="Delete preview">{deletingPreviewID === preview.id ? <LoaderCircle className="auth-spinner" size={15} /> : <Trash2 size={15} />}</button>}
             </div>
           })}</div>
           <div className="preview-help"><ShieldCheck size={15} /><p>Devices run only when requested and stop automatically after the session TTL. Screenshots remain private to this workspace.</p></div>
@@ -964,6 +982,21 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
           {activePreview.screenshots.length > 0 ? <div className="preview-gallery">{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
         </> : <div className="preview-stage-empty"><MonitorPlay size={24} /><strong>Select or create a preview</strong><p>Your interactive phone and captured screens will appear here.</p></div>}
+      </section>
+    </div>}
+    {previewPendingDelete && <div className="preview-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingPreviewID) setPreviewPendingDelete(null) }}>
+      <section className="preview-delete-modal" role="dialog" aria-modal="true" aria-labelledby="preview-delete-title" aria-describedby="preview-delete-description">
+        <span className="preview-delete-modal-icon"><Trash2 size={21} /></span>
+        <div className="preview-delete-modal-copy">
+          <span className="preview-delete-modal-eyebrow">Remove stale preview</span>
+          <h2 id="preview-delete-title">Delete this preview?</h2>
+          <p id="preview-delete-description"><strong>{previewPendingDelete.name}</strong> will be permanently removed along with its saved screenshots and failed session record.</p>
+        </div>
+        {deleteError && <div className="preview-delete-modal-error" role="alert"><AlertTriangle size={15} /><span>{deleteError}</span></div>}
+        <div className="preview-delete-modal-actions">
+          <button type="button" className="secondary-button" onClick={() => setPreviewPendingDelete(null)} disabled={Boolean(deletingPreviewID)}>Cancel</button>
+          <button type="button" className="preview-delete-confirm" onClick={() => void deletePreview()} disabled={Boolean(deletingPreviewID)}>{deletingPreviewID ? <LoaderCircle className="auth-spinner" size={15} /> : <Trash2 size={15} />}{deletingPreviewID ? 'Deleting…' : 'Delete preview'}</button>
+        </div>
       </section>
     </div>}
   </>
