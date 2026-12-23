@@ -840,27 +840,44 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     } finally { setCapturing(false) }
   }
 
+  const previewSummaryItems = [
+    { label: 'Device previews', value: String(previews.length), note: 'Self-hosted Android sessions', icon: MonitorPlay },
+    { label: 'Captured screens', value: String(previews.reduce((total, preview) => total + preview.screenshots.length, 0)), note: 'Saved in this workspace', icon: Camera },
+    { label: 'Preview-ready builds', value: String(runnableArtifacts.length), note: 'Runnable Android APKs', icon: Smartphone },
+  ]
+
   return <>
     <PageHeader eyebrow="DELIVERY / PREVIEWS" title="App preview studio" description="Run the exact Android APK you built on SmartBuilder's self-hosted cloud device and save a visual tour of every screen." />
-    <SummaryTiles items={[
-      { label: 'Device previews', value: String(previews.length), note: 'Self-hosted Android sessions', icon: MonitorPlay },
-      { label: 'Captured screens', value: String(previews.reduce((total, preview) => total + preview.screenshots.length, 0)), note: 'Saved in this workspace', icon: Camera },
-      { label: 'Preview-ready builds', value: String(runnableArtifacts.length), note: 'Runnable Android APKs', icon: Smartphone },
-    ]} />
     {error && !activePreview && <div className="build-details-error preview-page-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
 
-    {runnableArtifacts.length === 0 && previews.length === 0 ? <section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK first. AAB and IPA packages cannot run in this browser-based Android emulator." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section> : <div className="preview-studio-layout">
-      <aside className="workspace-panel preview-library">
-        <div className="workspace-panel-heading"><div><h2>Preview builds</h2><p>Create one reusable preview for each package.</p></div></div>
-        {runnableArtifacts.length > 0 && <div className="preview-create-form"><label>Runnable artifact<select value={selectedArtifactID} onChange={(event) => setSelectedArtifactID(event.target.value)}>{runnableArtifacts.map((artifact) => <option value={artifact.id} key={artifact.id}>{artifact.name} · {artifact.kind}</option>)}</select></label><button className="primary-button" type="button" onClick={createPreview} disabled={provisioning || !selectedArtifactID}>{provisioning ? <LoaderCircle className="auth-spinner" size={15} /> : <Plus size={15} />}{provisioning ? 'Preparing…' : 'Create preview'}</button></div>}
-        <div className="preview-list">{previews.map((preview) => <button type="button" className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''}`} key={preview.id} onClick={() => setSelectedPreviewID(preview.id)}><span className="preview-list-icon"><Smartphone size={17} /></span><span><strong>{preview.name}</strong><small>Android APK · {preview.screenshots.length} screens</small></span><ChevronRight size={15} /></button>)}</div>
-        <div className="preview-help"><ShieldCheck size={15} /><p>Devices run only when requested and stop automatically after the session TTL. Screenshots remain private to this workspace.</p></div>
+    {runnableArtifacts.length === 0 && previews.length === 0 ? <><SummaryTiles items={previewSummaryItems} /><section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK first. AAB and IPA packages cannot run in this browser-based Android emulator." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section></> : <div className="preview-studio-layout">
+      <aside className="preview-sidebar">
+        <SummaryTiles items={previewSummaryItems} />
+        <div className="workspace-panel preview-library">
+          <div className="workspace-panel-heading"><div><h2>Preview builds</h2><p>Create one reusable preview for each package.</p></div></div>
+          {runnableArtifacts.length > 0 && <div className="preview-create-form"><label>Runnable artifact<select value={selectedArtifactID} onChange={(event) => setSelectedArtifactID(event.target.value)}>{runnableArtifacts.map((artifact) => <option value={artifact.id} key={artifact.id}>{artifact.name} · {artifact.kind}</option>)}</select></label><button className="primary-button" type="button" onClick={createPreview} disabled={provisioning || !selectedArtifactID}>{provisioning ? <LoaderCircle className="auth-spinner" size={15} /> : <Plus size={15} />}{provisioning ? 'Preparing…' : 'Create preview'}</button></div>}
+          <div className="preview-list">{previews.map((preview) => <button type="button" className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''}`} key={preview.id} onClick={() => setSelectedPreviewID(preview.id)}><span className="preview-list-icon"><Smartphone size={17} /></span><span><strong>{preview.name}</strong><small>Android APK · {preview.screenshots.length} screens</small></span><ChevronRight size={15} /></button>)}</div>
+          <div className="preview-help"><ShieldCheck size={15} /><p>Devices run only when requested and stop automatically after the session TTL. Screenshots remain private to this workspace.</p></div>
+        </div>
       </aside>
 
-      <section className="workspace-panel preview-stage-panel">
+      <section className="preview-stage-panel">
         {activePreview ? <>
           <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{sessionRunning ? 'The app is installed and ready. Use the live device normally, then capture each important screen.' : sessionActive ? `${activePreview.status}. You can watch the phone boot while SmartBuilder transfers and installs the app.` : 'Start the phone first; SmartBuilder will then transfer, install, and launch this APK.'}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={() => installApp(activePreview.id)} disabled={installing}>{installing ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{installing ? 'Retrying…' : 'Retry app install'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || installing}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start device'}</button>}</div></div>
-          <div className={`preview-device-canvas ${sessionActive ? '' : 'preview-device-canvas-fallback'}`}>{sessionActive && activePreview.embed_url ? <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" /> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>Device is currently stopped</h3><p>Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || installing}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start Android device'}</button><small>The emulator consumes host resources only while this session is active.</small></div>}</div>
+          <div className={`preview-device-canvas ${sessionActive ? '' : 'preview-device-canvas-fallback'}`}>
+            {sessionActive && activePreview.embed_url ? <div className="preview-device-live">
+              <div className="preview-device-toolbar">
+                <div className="preview-device-identity">
+                  <span className={`preview-device-state ${previewStatus === 'failed' ? 'preview-device-state-failed' : sessionRunning ? 'preview-device-state-live' : 'preview-device-state-pending'}`} />
+                  <span><strong>Live Android device</strong><small>{activePreview.status}</small></span>
+                </div>
+                <a className="preview-device-open" href={activePreview.embed_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
+              </div>
+              <div className="preview-device-viewport">
+                <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen />
+              </div>
+            </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>Device is currently stopped</h3><p>Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || installing}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start Android device'}</button><small>The emulator consumes host resources only while this session is active.</small></div>}
+          </div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
           {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>

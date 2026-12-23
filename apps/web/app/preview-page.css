@@ -1,18 +1,58 @@
 .preview-studio-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(290px, 330px) minmax(0, 1fr);
+  gap: clamp(22px, 2.5vw, 38px);
   align-items: start;
 }
 
-.preview-library,
-.preview-stage-panel {
-  overflow: hidden;
+.preview-sidebar {
+  position: sticky;
+  top: 18px;
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.preview-sidebar .workspace-summary-grid {
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.preview-sidebar .workspace-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "summary-title summary-value"
+    "summary-note summary-value";
+  gap: 4px 16px;
+  padding: 12px 14px;
+}
+
+.preview-sidebar .workspace-summary-top {
+  grid-area: summary-title;
+}
+
+.preview-sidebar .workspace-summary-top svg {
+  display: none;
+}
+
+.preview-sidebar .workspace-summary > strong {
+  grid-area: summary-value;
+  align-self: center;
+  font-size: 22px;
+}
+
+.preview-sidebar .workspace-summary > small {
+  grid-area: summary-note;
 }
 
 .preview-library {
-  position: sticky;
-  top: 18px;
+  overflow: hidden;
+}
+
+.preview-stage-panel {
+  min-width: 0;
 }
 
 .preview-create-form {
@@ -135,8 +175,7 @@
   justify-content: space-between;
   gap: 18px;
   align-items: flex-start;
-  padding: 18px;
-  border-bottom: 1px solid var(--border, #293138);
+  padding: 0 0 18px;
 }
 
 .preview-stage-heading h2,
@@ -183,25 +222,128 @@
 }
 
 .preview-device-canvas {
-  display: grid;
-  place-items: center;
-  min-height: 680px;
-  padding: 24px;
-  background-color: #0d1216;
-  background-image: radial-gradient(circle at 1px 1px, #283139 1px, transparent 0);
-  background-size: 22px 22px;
+  display: block;
+  min-width: 0;
 }
 
-.preview-device-canvas iframe {
-  width: min(100%, 790px);
-  height: 660px;
-  border: 0;
+.preview-device-live {
+  width: 100%;
+  min-width: 0;
+}
+
+.preview-device-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 0 10px;
+}
+
+.preview-device-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+
+.preview-device-identity > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.preview-device-identity strong {
+  overflow: hidden;
+  color: var(--text, #eef4f2);
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-device-identity small {
+  color: var(--muted, #87959e);
+  font-size: 9px;
+}
+
+.preview-device-state {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--muted, #87959e);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted, #87959e) 10%, transparent);
+}
+
+.preview-device-state-live {
+  background: var(--accent, #59d7bf);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #59d7bf) 12%, transparent);
+}
+
+.preview-device-state-pending {
+  background: #f7bd62;
+  box-shadow: 0 0 0 4px rgb(247 189 98 / 12%);
+  animation: preview-device-pulse 1.5s ease-in-out infinite;
+}
+
+.preview-device-state-failed {
+  background: #ff6570;
+  box-shadow: 0 0 0 4px rgb(255 101 112 / 12%);
+}
+
+@keyframes preview-device-pulse {
+  50% { opacity: .48; }
+}
+
+.preview-device-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border: 1px solid var(--border, #303941);
+  border-radius: 7px;
+  background: var(--page, #0f1418);
+  color: var(--muted, #87959e);
+  font-size: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s, color .15s, background .15s;
+}
+
+.preview-device-open:hover {
+  border-color: color-mix(in srgb, var(--accent, #59d7bf) 45%, var(--border, #303941));
+  background: color-mix(in srgb, var(--accent, #59d7bf) 6%, var(--page, #0f1418));
+  color: var(--text, #eef4f2);
+}
+
+.preview-device-viewport {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border, #303941) 86%, white 4%);
   border-radius: 14px;
-  background: #090d10;
-  box-shadow: 0 22px 70px rgb(0 0 0 / 35%);
+  background: #050708;
+  box-shadow: 0 22px 70px rgb(0 0 0 / 28%);
+}
+
+.preview-device-viewport iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #050708;
 }
 
 .preview-device-canvas-fallback {
+  display: grid;
+  place-items: center;
   min-height: 520px;
 }
 
@@ -210,10 +352,6 @@
   justify-items: center;
   width: min(100%, 520px);
   padding: 42px;
-  border: 1px solid var(--border, #303941);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--panel-soft, #171e23) 94%, transparent);
-  box-shadow: 0 22px 70px rgb(0 0 0 / 25%);
   text-align: center;
 }
 
@@ -255,7 +393,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: end;
-  padding: 16px 18px;
+  margin-top: 16px;
+  padding: 16px 0;
   border-top: 1px solid var(--border, #293138);
   border-bottom: 1px solid var(--border, #293138);
 }
@@ -266,7 +405,7 @@
 
 .preview-error,
 .preview-page-error {
-  margin: 14px 18px 0;
+  margin: 14px 0 0;
 }
 
 .preview-page-error {
@@ -277,7 +416,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 18px 12px;
+  padding: 20px 0 12px;
 }
 
 .preview-gallery-heading span {
@@ -289,7 +428,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px;
-  padding: 0 18px 18px;
+  padding: 0 0 18px;
 }
 
 .preview-gallery figure {
@@ -360,32 +499,135 @@
     grid-template-columns: 1fr;
   }
 
-  .preview-library {
+  .preview-sidebar {
     position: static;
+  }
+
+  .preview-sidebar .workspace-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .preview-library {
+    display: grid;
+    grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+  }
+
+  .preview-library > .workspace-panel-heading,
+  .preview-library > .preview-help {
+    grid-column: 1 / -1;
+  }
+
+  .preview-create-form {
+    border-right: 1px solid var(--border, #293138);
+    border-bottom: 0;
   }
 
   .preview-list {
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    align-content: start;
+    max-height: 230px;
+    overflow: auto;
   }
 }
 
 @media (max-width: 720px) {
-  .preview-stage-heading,
-  .preview-capture-bar {
+  .preview-sidebar .workspace-summary-grid {
     grid-template-columns: 1fr;
+  }
+
+  .preview-stage-heading {
+    align-items: stretch;
     flex-direction: column;
   }
 
-  .preview-device-canvas {
-    min-height: 560px;
-    padding: 10px;
+  .preview-stage-actions {
+    width: 100%;
   }
 
-  .preview-device-canvas iframe {
-    height: 540px;
+  .preview-stage-actions > * {
+    flex: 1;
+  }
+
+  .preview-library {
+    display: block;
+  }
+
+  .preview-create-form {
+    border-right: 0;
+    border-bottom: 1px solid var(--border, #293138);
+  }
+
+  .preview-capture-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-device-toolbar {
+    min-height: 48px;
+    padding-bottom: 9px;
+  }
+
+  .preview-device-open span {
+    display: none;
+  }
+
+  .preview-device-open {
+    width: 34px;
+    padding: 0;
+  }
+
+  .preview-device-viewport {
+    min-height: clamp(320px, 92vw, 520px);
+    aspect-ratio: auto;
+    border-radius: 11px;
   }
 
   .preview-device-fallback {
     padding: 28px 20px;
+  }
+
+  .preview-gallery {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .preview-stage-heading {
+    padding: 0 0 14px;
+  }
+
+  .preview-stage-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .preview-list {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-help {
+    margin-inline: 12px;
+  }
+
+  .preview-device-fallback {
+    padding: 24px 14px;
+  }
+
+  .preview-capture-bar {
+    padding: 14px;
+  }
+
+  .preview-capture-bar .secondary-button {
+    width: 100%;
+  }
+
+  .preview-gallery-heading {
+    align-items: flex-start;
+    gap: 12px;
+    padding-inline: 14px;
+  }
+
+  .preview-gallery {
+    grid-template-columns: 1fr;
+    padding-inline: 14px;
   }
 }
