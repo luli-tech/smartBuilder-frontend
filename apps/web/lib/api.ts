@@ -133,7 +133,7 @@ export type Preview = {
   project_id?: string
   build_id?: string
   name: string
-  platform: 'android'
+  platform: 'android' | 'ios'
   provider: string
   session_id?: string
   embed_url?: string

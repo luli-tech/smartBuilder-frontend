@@ -718,7 +718,7 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
                 <td>{item.repository ?? '—'}</td><td>{item.kind}</td><td>{item.size}</td><td>{item.age}</td><td><State value={item.status} /></td>
                 <td>{item.status === 'Ready' && item.downloads?.length > 0 ? (
                   <div className="artifact-downloads">
-                    {item.kind === 'APK' && <button className="secondary-button artifact-preview-button" type="button" onClick={() => onNavigate('Previews')}><MonitorPlay size={14} />Preview</button>}
+                    {(item.kind === 'APK' || item.kind === 'iOS Simulator') && <button className="secondary-button artifact-preview-button" type="button" onClick={() => onNavigate('Previews')}><MonitorPlay size={14} />Preview</button>}
                     {item.downloads.map((download) => <a className={`secondary-button artifact-download${download.kind === 'ZIP' ? ' artifact-download-zip' : ''}`} href={download.url} key={download.kind}><Download size={14} />Download {download.kind}</a>)}
                   </div>
                 ) : <span className="workspace-muted">Unavailable</span>}</td>
@@ -737,7 +737,7 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
 
 function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props) {
   const previews = workspace.previews ?? []
-  const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && artifact.kind === 'APK')
+  const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
   const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
   const [selectedPreviewID, setSelectedPreviewID] = useState(previews[0]?.id ?? '')
   const [screenshotName, setScreenshotName] = useState('Screen 1')
@@ -752,31 +752,36 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
   const [logsError, setLogsError] = useState('')
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
-  const slotOwnerPreview = previews.find((preview) => Boolean(preview.session_id && preview.embed_url))
+  const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
+  const previewPlatform = activePreview?.platform ?? (selectedArtifact?.kind === 'iOS Simulator' ? 'ios' : 'android')
+  const platformLabel = previewPlatform === 'ios' ? 'iOS' : 'Android'
+  const packageLabel = previewPlatform === 'ios' ? 'iOS app' : 'APK'
+  const deviceLabel = previewPlatform === 'ios' ? 'iPhone Simulator' : 'Android device'
+  const slotOwnerPreview = previews.find((preview) => preview.platform === previewPlatform && Boolean(preview.session_id && preview.embed_url))
   const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
   const previewStatus = activePreview?.status.toLowerCase() ?? ''
   const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
   const sessionRunning = previewStatus === 'running' && sessionActive
-  const sessionPending = sessionActive && ['booting', 'waiting for android', 'device ready', 'preparing app', 'downloading apk', 'uploading apk', 'installing app'].includes(previewStatus)
+  const sessionPending = sessionActive && ['booting', 'waiting for android', 'waiting for ios', 'device ready', 'preparing app', 'downloading apk', 'uploading apk', 'downloading ios app', 'uploading ios app', 'installing app'].includes(previewStatus)
   const previewProgressDescription = slotOccupiedByOther
-    ? `${slotOwnerPreview?.name} is currently using the Android device. Stop it before starting this preview.`
+    ? `${slotOwnerPreview?.name} is currently using the ${deviceLabel}. Stop it before starting this preview.`
     : sessionRunning
     ? 'The app is installed and ready. Use the live device normally, then capture each important screen.'
     : previewStatus === 'failed'
       ? 'This device could not finish starting. Create a fresh session to try again.'
-      : previewStatus === 'waiting for android' || previewStatus === 'booting'
-        ? 'The phone is starting. SmartBuilder will wait for Android to be fully ready before touching the APK.'
+      : previewStatus === 'waiting for android' || previewStatus === 'waiting for ios' || previewStatus === 'booting'
+        ? `The device is starting. SmartBuilder will wait for ${platformLabel} to be fully ready before touching the ${packageLabel}.`
         : previewStatus === 'device ready'
-          ? 'Android is ready. SmartBuilder is preparing the application package.'
-          : previewStatus === 'downloading apk' || previewStatus === 'preparing app'
-            ? 'Android is ready. SmartBuilder is now downloading the APK from the completed build.'
-            : previewStatus === 'uploading apk'
-              ? 'Android is ready. SmartBuilder is transferring the APK to this device.'
+          ? `${platformLabel} is ready. SmartBuilder is preparing the application package.`
+          : previewStatus === 'downloading apk' || previewStatus === 'downloading ios app' || previewStatus === 'preparing app'
+            ? `${platformLabel} is ready. SmartBuilder is now downloading the ${packageLabel} from the completed build.`
+            : previewStatus === 'uploading apk' || previewStatus === 'uploading ios app'
+              ? `${platformLabel} is ready. SmartBuilder is transferring the ${packageLabel} to this device.`
               : previewStatus === 'installing app'
-                ? 'The APK has been transferred and is now being installed and launched.'
+                ? `The ${packageLabel} has been transferred and is now being installed and launched.`
                 : sessionActive
-                  ? `${activePreview?.status}. SmartBuilder is preparing the live Android device.`
-                  : 'Start the phone first; SmartBuilder will wait for Android, then transfer, install, and launch this APK.'
+                  ? `${activePreview?.status}. SmartBuilder is preparing the live ${deviceLabel}.`
+                  : `Start the device first; SmartBuilder will wait for ${platformLabel}, then transfer, install, and launch this ${packageLabel}.`
 
   useEffect(() => {
     if (!selectedPreviewID && previews[0]) setSelectedPreviewID(previews[0].id)
@@ -803,7 +808,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       const result = await backend.previewSession(activePreview.id)
       onWorkspaceChange(result.workspace)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not refresh the Android device status.')
+      setError(requestError instanceof Error ? requestError.message : `Could not refresh the ${deviceLabel} status.`)
     }
   }, activePreview?.id && sessionActive ? (sessionPending ? 3000 : 8000) : null)
 
@@ -833,7 +838,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       onWorkspaceChange(result.workspace)
       const created = result.workspace.previews?.find((preview) => preview.artifact_id === selectedArtifactID)
       if (created) setSelectedPreviewID(created.id)
-      onNotice('Android preview created. Start its device when you are ready to test.')
+      const createdPlatform = created?.platform === 'ios' ? 'iOS' : 'Android'
+      onNotice(`${createdPlatform} preview created. Start its device when you are ready to test.`)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not prepare the interactive preview.')
     } finally { setProvisioning(false) }
@@ -842,7 +848,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   async function startDevice() {
     if (!activePreview) return
     if (slotOccupiedByOther) {
-      setError(`${slotOwnerPreview?.name ?? 'Another preview'} is currently using the Android device. Stop that preview before starting this one.`)
+      setError(`${slotOwnerPreview?.name ?? 'Another preview'} is currently using the ${deviceLabel}. Stop that preview before starting this one.`)
       return
     }
     setStarting(true); setError('')
@@ -850,9 +856,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       const result = await backend.startPreviewSession(activePreview.id)
       onWorkspaceChange(result.workspace)
       setStarting(false)
-      onNotice('Android is booting. SmartBuilder will wait until the phone is ready before downloading and installing the APK. You can safely refresh this page.')
+      onNotice(`${platformLabel} is booting. SmartBuilder will wait until the device is ready before downloading and installing the ${packageLabel}. You can safely refresh this page.`)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not start the Android device.')
+      setError(requestError instanceof Error ? requestError.message : `Could not start the ${deviceLabel}.`)
     } finally { setStarting(false) }
   }
 
@@ -862,9 +868,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     try {
       const result = await backend.stopPreviewSession(activePreview.id)
       onWorkspaceChange(result.workspace)
-      onNotice('Android device stopped. Your saved screenshots remain available.')
+      onNotice(`${deviceLabel} stopped. Your saved screenshots remain available.`)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not stop the Android device.')
+      setError(requestError instanceof Error ? requestError.message : `Could not stop the ${deviceLabel}.`)
     } finally { setStopping(false) }
   }
 
@@ -897,9 +903,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       onWorkspaceChange(stopped.workspace)
       const started = await backend.startPreviewSession(activePreview.id)
       onWorkspaceChange(started.workspace)
-      onNotice('A fresh Android device is booting. SmartBuilder will wait for Android before downloading and installing the APK, even if you refresh this page.')
+      onNotice(`A fresh ${deviceLabel} is booting. SmartBuilder will wait for ${platformLabel} before downloading and installing the ${packageLabel}, even if you refresh this page.`)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not restart the Android device.')
+      setError(requestError instanceof Error ? requestError.message : `Could not restart the ${deviceLabel}.`)
     } finally { setStarting(false) }
   }
 
@@ -923,16 +929,16 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   }
 
   const previewSummaryItems = [
-    { label: 'Device previews', value: String(previews.length), note: 'Self-hosted Android sessions', icon: MonitorPlay },
+    { label: 'Device previews', value: String(previews.length), note: 'Android and iOS sessions', icon: MonitorPlay },
     { label: 'Captured screens', value: String(previews.reduce((total, preview) => total + preview.screenshots.length, 0)), note: 'Saved in this workspace', icon: Camera },
-    { label: 'Preview-ready builds', value: String(runnableArtifacts.length), note: 'Runnable Android APKs', icon: Smartphone },
+    { label: 'Preview-ready builds', value: String(runnableArtifacts.length), note: 'APK and iOS Simulator apps', icon: Smartphone },
   ]
 
   return <>
-    <PageHeader eyebrow="DELIVERY / PREVIEWS" title="App preview studio" description="Run the exact Android APK you built on SmartBuilder's self-hosted cloud device and save a visual tour of every screen." />
+    <PageHeader eyebrow="DELIVERY / PREVIEWS" title="App preview studio" description="Run the exact Android or iOS Simulator app you built on SmartBuilder's self-hosted devices and save a visual tour of every screen." />
     {error && !activePreview && <div className="build-details-error preview-page-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
 
-    {runnableArtifacts.length === 0 && previews.length === 0 ? <><SummaryTiles items={previewSummaryItems} /><section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK first. AAB and IPA packages cannot run in this browser-based Android emulator." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section></> : <div className="preview-studio-layout">
+    {runnableArtifacts.length === 0 && previews.length === 0 ? <><SummaryTiles items={previewSummaryItems} /><section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK or an iOS Simulator app first. AAB and IPA store packages cannot run as interactive previews." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section></> : <div className="preview-studio-layout">
       <aside className="preview-sidebar">
         <SummaryTiles items={previewSummaryItems} />
         <div className="workspace-panel preview-library">
@@ -956,28 +962,28 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
 
       <section className="preview-stage-panel">
         {activePreview ? <>
-          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{previewProgressDescription}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{starting ? 'Starting fresh…' : 'Start fresh device'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the Android device` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : slotOccupiedByOther ? 'Device in use' : 'Start device'}</button>}</div></div>
+          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted {platformLabel}</span><h2>{activePreview.name}</h2><p>{previewProgressDescription}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{starting ? 'Starting fresh…' : 'Start fresh device'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : 'Start device'}</button>}</div></div>
           <div className={`preview-device-canvas ${sessionActive ? '' : 'preview-device-canvas-fallback'}`}>
             {sessionActive && activePreview.embed_url ? <div className="preview-device-live">
               <div className="preview-device-toolbar">
                 <div className="preview-device-identity">
                   <span className={`preview-device-state ${previewStatus === 'failed' ? 'preview-device-state-failed' : sessionRunning ? 'preview-device-state-live' : 'preview-device-state-pending'}`} />
-                  <span><strong>Live Android device</strong><small>{activePreview.status}</small></span>
+                  <span><strong>Live {deviceLabel}</strong><small>{activePreview.status}</small></span>
                 </div>
                 <a className="preview-device-open" href={activePreview.embed_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
               </div>
               <div className="preview-device-viewport">
-                <LiveDeviceFrame title={`${activePreview.name} live Android device`} src={activePreview.embed_url} />
+                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} />
               </div>
-            </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>{slotOccupiedByOther ? 'Android device is in use' : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the single emulator slot. Stop that device before starting this preview.` : 'Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.'}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the Android device` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : slotOccupiedByOther ? 'Device in use' : 'Start Android device'}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The emulator consumes host resources only while this session is active.'}</small></div>}
+            </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
           </div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
           {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}
-          <section className="preview-log-panel" aria-label="Android device logs">
-            <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>Emulator, APK installation, app launch, and recent Android output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live · refreshes every 5s</span>}</div>
+          <section className="preview-log-panel" aria-label={`${platformLabel} device logs`}>
+            <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>Simulator, {packageLabel} installation, app launch, and recent {platformLabel} output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live · refreshes every 5s</span>}</div>
             <div className="preview-log-grid">
               <div className="preview-process-log" aria-live="polite"><div className="preview-log-column-heading"><strong>Installation process</strong><span>{sessionLogs.events.length} events</span></div><div className="preview-log-scroll">{sessionLogs.events.length > 0 ? sessionLogs.events.map((entry, index) => <div className={`preview-process-event preview-process-event-${entry.level}`} key={`${entry.timestamp}-${entry.source}-${index}`}><time>{new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><span>{entry.source}</span><p>{entry.message}</p></div>) : <div className="preview-log-empty"><Clock3 size={15} /><span>{sessionActive ? 'Waiting for the first emulator event…' : 'Start the device to see its boot and installation process.'}</span></div>}</div></div>
-              <div className="preview-device-log"><div className="preview-log-column-heading"><strong>Android logcat</strong><span>Latest {sessionLogs.device.length} lines</span></div><div className="preview-log-terminal">{sessionLogs.device.length > 0 ? sessionLogs.device.map((line, index) => <code key={`${index}-${line.slice(0, 32)}`}>{line}</code>) : <div className="preview-log-empty"><Terminal size={15} /><span>{sessionLogs.device_error || (sessionActive ? 'Waiting for Android log output…' : 'Android output will appear here after the device starts.')}</span></div>}</div></div>
+              <div className="preview-device-log"><div className="preview-log-column-heading"><strong>{previewPlatform === 'ios' ? 'iOS system log' : 'Android logcat'}</strong><span>Latest {sessionLogs.device.length} lines</span></div><div className="preview-log-terminal">{sessionLogs.device.length > 0 ? sessionLogs.device.map((line, index) => <code key={`${index}-${line.slice(0, 32)}`}>{line}</code>) : <div className="preview-log-empty"><Terminal size={15} /><span>{sessionLogs.device_error || (sessionActive ? `Waiting for ${platformLabel} log output…` : `${platformLabel} output will appear here after the device starts.`)}</span></div>}</div></div>
             </div>
             {logsError && <div className="preview-log-warning"><AlertTriangle size={14} /><span>{logsError}</span></div>}
           </section>
@@ -1264,18 +1270,19 @@ function DocumentationPage({ onNavigate }: Props) {
             <tr><td><code>APK</code></td><td>Android testing and direct installation</td><td>Optional for debug; required for release</td><td>APK or complete ZIP</td></tr>
             <tr><td><code>AAB</code></td><td>Google Play release package</td><td>Required</td><td>AAB or complete ZIP</td></tr>
             <tr><td><code>IPA</code></td><td>iOS package</td><td>Unsigned for validation; signed for distribution</td><td>IPA or complete ZIP</td></tr>
+            <tr><td><code>iOS Simulator</code></td><td>Interactive testing on a macOS Simulator host</td><td>Not signed; built specifically for Simulator</td><td>Complete ZIP</td></tr>
             <tr><td><code>ZIP</code></td><td>Original GitHub Actions artifact archive</td><td>Contains the generated files as uploaded</td><td>Complete archive</td></tr>
           </tbody></table></div>
           <div className="docs-actions"><button className="secondary-button" onClick={() => onNavigate('Artifacts')}><Download size={15} />Open artifacts</button></div>
         </DocumentationSection>
 
-        <DocumentationSection id="previews" icon={MonitorPlay} title="Interactive Android previews and screenshots" description="Run the APK that was actually built on a private self-hosted emulator without installing it on a local phone.">
+        <DocumentationSection id="previews" icon={MonitorPlay} title="Interactive Android and iOS previews" description="Run the Android APK or iOS Simulator app that was actually built on a private self-hosted device.">
           <div className="docs-two-column">
-            <div><h3>Create a preview</h3><ol className="docs-list"><li>Build an <strong>APK</strong>. Google Play AAB files cannot be launched directly.</li><li>Open <strong>Previews</strong>, choose the APK artifact, and create its preview.</li><li>Choose <strong>Start device</strong>. The phone appears while Android boots; SmartBuilder then transfers the APK in small chunks, installs it, and launches the app.</li></ol></div>
-            <div><h3>Session lifecycle</h3><ol className="docs-list"><li>The emulator consumes host resources only while its session is active.</li><li>Choose <strong>Stop device</strong> when testing is complete, or allow the configured session TTL to stop it automatically.</li><li>Each session is private and uses a short-lived, unguessable viewing URL.</li></ol></div>
+            <div><h3>Create a preview</h3><ol className="docs-list"><li>Build an Android <strong>APK</strong> or <strong>iOS Simulator</strong> artifact. AAB and IPA store packages cannot be launched directly.</li><li>Open <strong>Previews</strong>, choose the runnable artifact, and create its preview.</li><li>Choose <strong>Start device</strong>. SmartBuilder waits for Android or iOS to finish booting before it transfers, installs, and launches the app.</li></ol></div>
+            <div><h3>Session lifecycle</h3><ol className="docs-list"><li>Android runs on a KVM host; iOS runs on a separate Mac with Xcode. Both consume resources only while their sessions are active.</li><li>Choose <strong>Stop device</strong> when testing is complete, or allow the configured session TTL to stop it automatically.</li><li>Each session is private and uses a short-lived, unguessable viewing URL.</li></ol></div>
           </div>
           <h3>Create a visual tour</h3><p className="docs-copy">Navigate to an important screen, give it a useful name such as <strong>Sign in</strong> or <strong>Checkout confirmation</strong>, and choose <strong>Capture screen</strong>. Repeat this for each page you want to document. SmartBuilder stores up to 12 private screenshots per preview and shows them as a reusable gallery.</p>
-          <div className="docs-callout docs-callout-info"><ShieldCheck size={16} /><div><strong>The emulator session is temporary.</strong><p>SmartBuilder runs the APK on its own KVM-enabled emulator host and stores only preview metadata and screenshots saved by a workspace member. Signing keys and store credentials are never sent to the emulator host.</p></div></div>
+          <div className="docs-callout docs-callout-info"><ShieldCheck size={16} /><div><strong>The device session is temporary.</strong><p>SmartBuilder runs Android on its KVM-enabled host and iOS on its Mac/Xcode host. It stores only preview metadata and screenshots saved by a workspace member. Signing keys and store credentials are never sent to either preview host.</p></div></div>
           <div className="docs-actions"><button className="secondary-button" onClick={() => onNavigate('Previews')}><MonitorPlay size={15} />Open preview studio</button></div>
         </DocumentationSection>
 
