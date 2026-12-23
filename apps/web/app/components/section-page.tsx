@@ -4,7 +4,7 @@ import { FormEvent, Fragment, type ReactNode, useEffect, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
-  MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, UploadCloud, Users, XCircle, Zap,
+  MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
 import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
@@ -739,6 +739,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [provisioning, setProvisioning] = useState(false)
   const [starting, setStarting] = useState(false)
   const [stopping, setStopping] = useState(false)
+  const [deletingPreviewID, setDeletingPreviewID] = useState('')
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
@@ -854,6 +855,20 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     } finally { setStopping(false) }
   }
 
+  async function deletePreview(previewID: string, previewName: string) {
+    if (!window.confirm(`Delete “${previewName}”? Its saved screenshots and failed session record will also be removed.`)) return
+    setDeletingPreviewID(previewID); setError('')
+    try {
+      const result = await backend.deletePreview(previewID)
+      onWorkspaceChange(result.workspace)
+      const remaining = result.workspace.previews ?? []
+      setSelectedPreviewID(remaining[0]?.id ?? '')
+      onNotice('Preview removed. Its emulator session and saved screenshots were cleaned up.')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not delete the preview.')
+    } finally { setDeletingPreviewID('') }
+  }
+
   async function restartDevice() {
     if (!activePreview) return
     setStarting(true); setError(''); setLogsError('')
@@ -903,7 +918,18 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
         <div className="workspace-panel preview-library">
           <div className="workspace-panel-heading"><div><h2>Preview builds</h2><p>Create one reusable preview for each package.</p></div></div>
           {runnableArtifacts.length > 0 && <div className="preview-create-form"><label>Runnable artifact<select value={selectedArtifactID} onChange={(event) => setSelectedArtifactID(event.target.value)}>{runnableArtifacts.map((artifact) => <option value={artifact.id} key={artifact.id}>{artifact.name} · {artifact.kind}</option>)}</select></label><button className="primary-button" type="button" onClick={createPreview} disabled={provisioning || !selectedArtifactID}>{provisioning ? <LoaderCircle className="auth-spinner" size={15} /> : <Plus size={15} />}{provisioning ? 'Preparing…' : 'Create preview'}</button></div>}
-          <div className="preview-list">{previews.map((preview) => <button type="button" className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''}`} key={preview.id} onClick={() => setSelectedPreviewID(preview.id)}><span className="preview-list-icon"><Smartphone size={17} /></span><span><strong>{preview.name}</strong><small>Android APK · {preview.screenshots.length} screens</small></span><ChevronRight size={15} /></button>)}</div>
+          <div className="preview-list">{previews.map((preview) => {
+            const failed = preview.status.toLowerCase() === 'failed'
+            const canDelete = failed || !(preview.session_id && preview.embed_url)
+            return <div className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''} ${failed ? 'preview-list-item-failed' : ''}`} key={preview.id}>
+              <button type="button" className="preview-list-select" onClick={() => setSelectedPreviewID(preview.id)} title={preview.error || undefined}>
+                <span className="preview-list-icon"><Smartphone size={17} /></span>
+                <span><strong>{preview.name}</strong><small><span className={`preview-list-status ${failed ? 'preview-list-status-failed' : ''}`}>{preview.status}</span> · {preview.screenshots.length} screens</small></span>
+                <ChevronRight size={15} />
+              </button>
+              {canDelete && <button type="button" className="preview-list-delete" onClick={() => void deletePreview(preview.id, preview.name)} disabled={deletingPreviewID === preview.id} aria-label={`Delete ${preview.name}`} title="Delete preview">{deletingPreviewID === preview.id ? <LoaderCircle className="auth-spinner" size={15} /> : <Trash2 size={15} />}</button>}
+            </div>
+          })}</div>
           <div className="preview-help"><ShieldCheck size={15} /><p>Devices run only when requested and stop automatically after the session TTL. Screenshots remain private to this workspace.</p></div>
         </div>
       </aside>

@@ -198,6 +198,7 @@ export const backend = {
   cancelBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/cancel`, { method: 'POST', body: '{}' }),
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),
   createPreview: (artifactID: string) => api<{ workspace: Workspace }>('/previews', { method: 'POST', body: JSON.stringify({ artifact_id: artifactID }) }),
+  deletePreview: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}`, { method: 'DELETE' }),
   startPreviewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`, { method: 'POST', body: '{}' }),
   previewSession: (previewID: string) => api<{ workspace: Workspace }>(`/previews/${encodeURIComponent(previewID)}/session`),
   previewSessionLogs: (previewID: string) => api<{ logs: PreviewSessionLogs }>(`/previews/${encodeURIComponent(previewID)}/session/logs`),

@@ -100,15 +100,27 @@
 
 .preview-list-item {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
   align-items: center;
   width: 100%;
-  padding: 11px;
+  padding: 4px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--text, #eef4f2);
+}
+
+.preview-list-select {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -123,10 +135,46 @@
   border-color: color-mix(in srgb, var(--accent, #59d7bf) 50%, var(--border, #303941));
 }
 
-.preview-list-item > span:nth-child(2) {
+.preview-list-select > span:nth-child(2) {
   display: grid;
   min-width: 0;
   gap: 3px;
+}
+
+.preview-list-item-failed {
+  border-color: color-mix(in srgb, var(--red, #ff6b72) 32%, var(--border, #303941));
+}
+
+.preview-list-status {
+  color: var(--accent, #59d7bf);
+  font-weight: 700;
+}
+
+.preview-list-status-failed {
+  color: var(--red, #ff6b72);
+}
+
+.preview-list-delete {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted, #87959e);
+  cursor: pointer;
+}
+
+.preview-list-delete:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--red, #ff6b72) 35%, var(--border, #303941));
+  background: color-mix(in srgb, var(--red, #ff6b72) 8%, transparent);
+  color: var(--red, #ff6b72);
+}
+
+.preview-list-delete:disabled {
+  opacity: .6;
+  cursor: wait;
 }
 
 .preview-list-item strong,
