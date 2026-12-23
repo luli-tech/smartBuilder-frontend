@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, Fragment, type ReactNode, useEffect, useState } from 'react'
+import { FormEvent, Fragment, memo, type ReactNode, useEffect, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
+import { useVisiblePolling } from '../hooks/use-visible-polling'
 
 type Props = {
   active: string
@@ -39,6 +40,10 @@ function State({ value }: { value: string }) {
 function EmptyState({ icon: Icon, title, detail, action, onAction }: { icon: typeof Activity; title: string; detail: string; action: string; onAction: () => void }) {
   return <div className="workspace-empty"><div className="simple-page-icon"><Icon size={19} /></div><div><strong>{title}</strong><p>{detail}</p></div><button className="secondary-button" onClick={onAction}>{action} <ArrowRight size={13} /></button></div>
 }
+
+const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src }: { title: string; src: string }) {
+  return <iframe title={title} src={src} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen />
+})
 
 const defaultToolchain: Toolchain = {
   flutter_channel: 'stable',
@@ -792,44 +797,33 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [previewPendingDelete, deletingPreviewID])
 
-  useEffect(() => {
+  useVisiblePolling(async () => {
     if (!activePreview?.id || !sessionActive) return
-    let cancelled = false
-    const refresh = async () => {
-      try {
-        const result = await backend.previewSession(activePreview.id)
-        if (!cancelled) onWorkspaceChange(result.workspace)
-      } catch (requestError) {
-        if (!cancelled) setError(requestError instanceof Error ? requestError.message : 'Could not refresh the Android device status.')
-      }
+    try {
+      const result = await backend.previewSession(activePreview.id)
+      onWorkspaceChange(result.workspace)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not refresh the Android device status.')
     }
-    void refresh()
-    const timer = window.setInterval(refresh, sessionPending ? 3000 : 8000)
-    return () => { cancelled = true; window.clearInterval(timer) }
-  }, [activePreview?.id, sessionActive, sessionPending, onWorkspaceChange])
+  }, activePreview?.id && sessionActive ? (sessionPending ? 3000 : 8000) : null)
 
   useEffect(() => {
     if (!activePreview?.id || !sessionActive) {
       setSessionLogs({ events: [], device: [] })
       setLogsError('')
-      return
     }
-    let cancelled = false
-    const refreshLogs = async () => {
-      try {
-        const result = await backend.previewSessionLogs(activePreview.id)
-        if (!cancelled) {
-          setSessionLogs(result.logs)
-          setLogsError('')
-        }
-      } catch (requestError) {
-        if (!cancelled) setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
-      }
-    }
-    void refreshLogs()
-    const timer = window.setInterval(refreshLogs, 5000)
-    return () => { cancelled = true; window.clearInterval(timer) }
   }, [activePreview?.id, sessionActive])
+
+  useVisiblePolling(async () => {
+    if (!activePreview?.id || !sessionActive) return
+    try {
+      const result = await backend.previewSessionLogs(activePreview.id)
+      setSessionLogs(result.logs)
+      setLogsError('')
+    } catch (requestError) {
+      setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
+    }
+  }, activePreview?.id && sessionActive ? 5000 : null)
 
   async function createPreview() {
     if (!selectedArtifactID) return
@@ -973,7 +967,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
                 <a className="preview-device-open" href={activePreview.embed_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
               </div>
               <div className="preview-device-viewport">
-                <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen />
+                <LiveDeviceFrame title={`${activePreview.name} live Android device`} src={activePreview.embed_url} />
               </div>
             </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>{slotOccupiedByOther ? 'Android device is in use' : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the single emulator slot. Stop that device before starting this preview.` : 'Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.'}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the Android device` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : slotOccupiedByOther ? 'Device in use' : 'Start Android device'}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The emulator consumes host resources only while this session is active.'}</small></div>}
           </div>

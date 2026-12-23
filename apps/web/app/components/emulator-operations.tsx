@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Activity, AlertTriangle, Box, CheckCircle2, CircleGauge, Cpu, Database,
   HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Square, Trash2, X,
 } from 'lucide-react'
 import { AdminEmulatorDiagnostics, backend, EmulatorDiagnosticSession } from '../../lib/api'
+import { useVisiblePolling } from '../hooks/use-visible-polling'
 
 type Props = { onNotice: (message: string) => void }
 type Confirmation = { kind: 'cleanup' | 'reset' | 'stop'; session?: EmulatorDiagnosticSession }
@@ -57,11 +58,7 @@ export function EmulatorOperations({ onNotice }: Props) {
     }
   }, [])
 
-  useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(true), 10_000)
-    return () => window.clearInterval(timer)
-  }, [load])
+  useVisiblePolling(() => load(Boolean(data)), 10_000)
 
   const staleContainers = useMemo(() => data?.containers.filter((container) => !container.managed) ?? [], [data])
 

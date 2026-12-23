@@ -6,6 +6,7 @@ import { SectionPage } from './components/section-page'
 import { AdminDashboard } from './components/admin-dashboard'
 import { ProjectRuntimeIcon } from './components/project-runtime-icon'
 import { backend, Build, buildTargetLabel, UnauthorizedError, User, Workspace } from '../lib/api'
+import { useVisiblePolling } from './hooks/use-visible-polling'
 import './section-pages.css'
 import './cicd-flow.css'
 import './build-details.css'
@@ -166,18 +167,14 @@ export default function DashboardPage() {
   }, [active, user])
 
   const hasLiveBuilds = workspace?.builds.some((build) => build.status === 'Queued' || build.status === 'Running') ?? false
-  useEffect(() => {
-    if (!hasLiveBuilds) return
-    const refresh = window.setInterval(async () => {
-      try {
-        const result = await backend.workspace()
-        setWorkspace(result.workspace)
-      } catch (error) {
-        if (error instanceof UnauthorizedError) router.replace('/sign-in')
-      }
-    }, 4000)
-    return () => window.clearInterval(refresh)
-  }, [hasLiveBuilds, router])
+  useVisiblePolling(async () => {
+    try {
+      const result = await backend.workspace()
+      setWorkspace(result.workspace)
+    } catch (error) {
+      if (error instanceof UnauthorizedError) router.replace('/sign-in')
+    }
+  }, hasLiveBuilds ? 4000 : null, { immediate: false })
 
   const builds = workspace?.builds ?? []
   const filteredBuilds = useMemo(() => builds.filter((build) => (filter === 'All builds' || build.status === filter) && `${build.app} ${build.branch} ${build.commit}`.toLowerCase().includes(query.toLowerCase())), [builds, filter, query])
