@@ -747,11 +747,15 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
   const [logsError, setLogsError] = useState('')
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
+  const slotOwnerPreview = previews.find((preview) => Boolean(preview.session_id && preview.embed_url))
+  const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
   const previewStatus = activePreview?.status.toLowerCase() ?? ''
   const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
   const sessionRunning = previewStatus === 'running' && sessionActive
   const sessionPending = sessionActive && ['booting', 'waiting for android', 'device ready', 'preparing app', 'downloading apk', 'uploading apk', 'installing app'].includes(previewStatus)
-  const previewProgressDescription = sessionRunning
+  const previewProgressDescription = slotOccupiedByOther
+    ? `${slotOwnerPreview?.name} is currently using the Android device. Stop it before starting this preview.`
+    : sessionRunning
     ? 'The app is installed and ready. Use the live device normally, then capture each important screen.'
     : previewStatus === 'failed'
       ? 'This device could not finish starting. Create a fresh session to try again.'
@@ -843,6 +847,10 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
 
   async function startDevice() {
     if (!activePreview) return
+    if (slotOccupiedByOther) {
+      setError(`${slotOwnerPreview?.name ?? 'Another preview'} is currently using the Android device. Stop that preview before starting this one.`)
+      return
+    }
     setStarting(true); setError('')
     try {
       const result = await backend.startPreviewSession(activePreview.id)
@@ -954,7 +962,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
 
       <section className="preview-stage-panel">
         {activePreview ? <>
-          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{previewProgressDescription}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{starting ? 'Starting fresh…' : 'Start fresh device'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start device'}</button>}</div></div>
+          <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted Android</span><h2>{activePreview.name}</h2><p>{previewProgressDescription}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{starting ? 'Starting fresh…' : 'Start fresh device'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the Android device` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : slotOccupiedByOther ? 'Device in use' : 'Start device'}</button>}</div></div>
           <div className={`preview-device-canvas ${sessionActive ? '' : 'preview-device-canvas-fallback'}`}>
             {sessionActive && activePreview.embed_url ? <div className="preview-device-live">
               <div className="preview-device-toolbar">
@@ -967,7 +975,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
               <div className="preview-device-viewport">
                 <iframe title={`${activePreview.name} live Android device`} src={activePreview.embed_url} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen />
               </div>
-            </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>Device is currently stopped</h3><p>Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : 'Start Android device'}</button><small>The emulator consumes host resources only while this session is active.</small></div>}
+            </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">KVM emulator ready</span><h3>{slotOccupiedByOther ? 'Android device is in use' : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the single emulator slot. Stop that device before starting this preview.` : 'Start the Android phone. Its screen will appear first, then SmartBuilder will transfer, install, and launch the APK.'}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the Android device` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting phone…' : slotOccupiedByOther ? 'Device in use' : 'Start Android device'}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The emulator consumes host resources only while this session is active.'}</small></div>}
           </div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
           {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}

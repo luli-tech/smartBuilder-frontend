@@ -394,6 +394,22 @@
   gap: 8px;
 }
 
+.preview-stage-panel .primary-button:disabled {
+  border-color: var(--border, #303941);
+  background: var(--panel-soft, #171e23);
+  color: var(--muted, #87959e);
+  box-shadow: none;
+  cursor: not-allowed;
+  filter: none;
+  opacity: .72;
+  transform: none;
+}
+
+.preview-stage-panel .primary-button:disabled:hover {
+  filter: none;
+  transform: none;
+}
+
 .preview-session-meta {
   display: block;
   margin-top: 7px;
