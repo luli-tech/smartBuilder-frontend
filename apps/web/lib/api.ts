@@ -110,7 +110,7 @@ export type ReleaseConfiguration = {
   ios_bundle_id?: string
 }
 export type Project = { id: string; name: string; repo: string; platform: string; runtime: string; status: string; last: string; letter: string; color: string; workflow_file?: string; toolchain: Toolchain; release: ReleaseConfiguration; cicd_ready: boolean }
-export type Build = { id: string; project_id?: string; app: string; icon: string; branch: string; commit: string; platform: string; android_artifact?: 'aab' | 'apk' | 'both'; android_signed: boolean; ios_signed: boolean; publish: boolean; google_play_track?: string; status: 'Queued' | 'Succeeded' | 'Running' | 'Failed' | 'Canceled'; duration: string; time: string; workflow_url?: string; workflow_run_id?: number; conclusion?: string }
+export type Build = { id: string; project_id?: string; app: string; icon: string; branch: string; commit: string; platform: string; build_mode?: 'release' | 'debug'; android_artifact?: 'aab' | 'apk' | 'both'; android_signed: boolean; ios_signed: boolean; publish: boolean; google_play_track?: string; status: 'Queued' | 'Succeeded' | 'Running' | 'Failed' | 'Canceled'; duration: string; time: string; workflow_url?: string; workflow_run_id?: number; conclusion?: string }
 export type BuildStep = { name: string; status: string; conclusion?: string; number: number; started_at?: string; completed_at?: string }
 export type BuildJob = { id: number; name: string; status: string; conclusion?: string; html_url?: string; started_at?: string; completed_at?: string; steps: BuildStep[] }
 export type BuildDetails = { build: Build; jobs: BuildJob[] }
@@ -120,7 +120,8 @@ export function buildTargetLabel(build: Build) {
   const platform = build.platform === 'both' ? 'iOS · Android' : build.platform === 'ios' ? 'iOS' : build.platform === 'android' ? 'Android' : build.platform
   const artifact = build.android_artifact === 'both' ? 'APK + AAB' : build.android_artifact?.toUpperCase()
   const target = artifact ? `${platform} · ${artifact}` : platform
-  return build.publish ? `${target} · Store upload` : target
+  const mode = build.build_mode === 'debug' ? ' · Debug' : ''
+  return `${target}${mode}${build.publish ? ' · Store upload' : ''}`
 }
 export type GitHubIntegration = {
   configured: boolean
@@ -268,7 +269,7 @@ export const backend = {
   updateProjectToolchain: (projectID: string, toolchain: Toolchain) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/toolchain`, { method: 'PATCH', body: JSON.stringify({ toolchain }) }),
   configureAndroidRelease: (projectID: string, input: { keystore_base64: string; keystore_password: string; key_alias: string; key_password: string; package_name: string; google_play_service_account_json?: string; google_play_track: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/android`, { method: 'PATCH', body: JSON.stringify(input) }),
   configureIOSRelease: (projectID: string, input: { certificate_base64: string; certificate_password: string; provisioning_profile_base64: string; provisioning_profile_name: string; team_id: string; bundle_id: string; app_store_key_id?: string; app_store_issuer_id?: string; app_store_private_key_base64?: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/ios`, { method: 'PATCH', body: JSON.stringify(input) }),
-  startBuild: (input: { project_id: string; branch: string; platform: string; android_artifact?: string; publish?: boolean; google_play_track?: string }) => api<{ workspace: Workspace }>('/builds', { method: 'POST', body: JSON.stringify(input) }),
+  startBuild: (input: { project_id: string; branch: string; platform: string; build_mode?: 'release' | 'debug'; android_artifact?: string; publish?: boolean; google_play_track?: string }) => api<{ workspace: Workspace }>('/builds', { method: 'POST', body: JSON.stringify(input) }),
   retryBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/retry`, { method: 'POST', body: '{}' }),
   cancelBuild: (buildID: string) => api<{ workspace: Workspace }>(`/builds/${encodeURIComponent(buildID)}/cancel`, { method: 'POST', body: '{}' }),
   syncArtifacts: () => api<{ workspace: Workspace }>('/artifacts/sync', { method: 'POST', body: '{}' }),

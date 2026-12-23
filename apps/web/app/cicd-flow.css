@@ -33,6 +33,15 @@
 .setup-action { width: max-content; min-height: 31px; margin-top: 4px; font-size: 10px; text-decoration: none; }
 .setup-note { display: block; margin-top: 4px; color: var(--subtle); font-size: 10px; line-height: 1.5; }
 .setup-form-panel > p { max-width: 460px; line-height: 1.55; }
+.build-mode-field { display: grid; gap: 8px; margin: 20px 0 0; padding: 0; border: 0; color: var(--foreground); }
+.build-mode-field legend { padding: 0; font-size: 11px; font-weight: 600; }
+.build-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.build-mode-option { display: flex; align-items: flex-start; gap: 9px; min-height: 64px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); cursor: pointer; }
+.build-mode-option:hover, .build-mode-option-selected { border-color: var(--accent); background: #172522; }
+.build-mode-option input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--accent); }
+.build-mode-option span { display: grid; gap: 3px; }
+.build-mode-option strong { font-size: 11px; }
+.build-mode-option small { color: var(--muted); font-size: 9px; line-height: 1.45; }
 
 .github-account { display: flex; align-items: center; gap: 9px; width: min(100%, 330px); margin-top: 5px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); }
 .github-avatar { width: 29px; height: 29px; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: #1c2928; color: var(--accent); }
@@ -67,5 +76,6 @@
   .workspace-empty > div:nth-child(2) { min-width: calc(100% - 55px); }
   .workspace-empty .secondary-button { margin-left: 50px; }
   .setup-step { padding: 16px 15px; }
+  .build-mode-options { grid-template-columns: 1fr; }
   .project-row-action { margin-left: auto; }
 }
