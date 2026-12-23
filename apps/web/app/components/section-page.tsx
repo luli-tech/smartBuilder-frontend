@@ -2,7 +2,7 @@
 
 import { FormEvent, Fragment, memo, type ReactNode, useEffect, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
+  Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
@@ -20,6 +20,7 @@ type Props = {
   onNavigate: (label: string) => void
   onWorkspaceChange: (workspace: Workspace) => void
   onNotice: (message: string) => void
+  isAdmin?: boolean
 }
 
 function PageHeader({ eyebrow, title, description, action, onAction }: { eyebrow: string; title: string; description: string; action?: string; onAction?: () => void }) {
@@ -735,7 +736,7 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
   </>
 }
 
-function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props) {
+function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin }: Props) {
   const previews = workspace.previews ?? []
   const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
   const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
@@ -749,6 +750,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const [deleteError, setDeleteError] = useState('')
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
+  const [hostStarting, setHostStarting] = useState(false)
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
   const [logsError, setLogsError] = useState('')
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
@@ -760,6 +762,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
   const slotOwnerPreview = previews.find((preview) => preview.platform === previewPlatform && Boolean(preview.session_id && preview.embed_url))
   const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
   const previewStatus = activePreview?.status.toLowerCase() ?? ''
+  const previewError = error || activePreview?.error || ''
+  const hostUnavailable = previewPlatform === 'android' && /session does not exist|preview host|codespace|emulator returned (404|502|503|504)|could not reach (the )?emulator|connection refused/i.test(previewError)
   const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
   const sessionRunning = previewStatus === 'running' && sessionActive
   const sessionPending = sessionActive && ['booting', 'waiting for android', 'waiting for ios', 'device ready', 'preparing app', 'downloading apk', 'uploading apk', 'downloading ios app', 'uploading ios app', 'installing app'].includes(previewStatus)
@@ -829,6 +833,38 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
       setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
     }
   }, activePreview?.id && sessionActive ? 5000 : null)
+
+  useVisiblePolling(async () => {
+    if (!hostStarting) return
+    try {
+      const status = await backend.adminEmulatorHost()
+      if (status.ready) {
+        setHostStarting(false)
+        setError('')
+        onNotice('The Android preview host is ready. You can start the device now.')
+      }
+    } catch {
+      // The Codespace and backend port can be briefly unreachable while waking.
+      // Keep polling until the lifecycle endpoint reports that the host is ready.
+    }
+  }, hostStarting ? 5000 : null, { immediate: false })
+
+  async function startPreviewHost() {
+    setHostStarting(true)
+    setError('')
+    try {
+      const status = await backend.startAdminEmulatorHost()
+      if (status.ready) {
+        setHostStarting(false)
+        onNotice('The Android preview host is already ready. You can start the device now.')
+        return
+      }
+      onNotice(status.message || 'The preview Codespace is waking. Emulator services will start automatically.')
+    } catch (requestError) {
+      setHostStarting(false)
+      setError(requestError instanceof Error ? requestError.message : 'Could not start the Android preview host.')
+    }
+  }
 
   async function createPreview() {
     if (!selectedArtifactID) return
@@ -978,7 +1014,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice }: P
             </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
           </div>
           {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
-          {(error || activePreview.error) && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{error || activePreview.error}</span></div>}
+          {previewError && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{previewError}</span>{isAdmin && hostUnavailable && <button type="button" className="preview-host-recovery" onClick={() => void startPreviewHost()} disabled={hostStarting}>{hostStarting ? <LoaderCircle className="auth-spinner" size={14} /> : <CloudCog size={14} />}{hostStarting ? 'Starting preview host…' : 'Start preview host'}</button>}</div>}
           <section className="preview-log-panel" aria-label={`${platformLabel} device logs`}>
             <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>Simulator, {packageLabel} installation, app launch, and recent {platformLabel} output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live · refreshes every 5s</span>}</div>
             <div className="preview-log-grid">

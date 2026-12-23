@@ -257,7 +257,7 @@ export default function DashboardPage() {
       {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className="page-cache-entry" hidden={active !== page} key={page}>
         {['Admin', 'Emulator operations'].includes(page) && user.role === 'admin'
           ? <AdminDashboard currentUser={user} onNotice={showNotice} initialView={page === 'Emulator operations' ? 'emulator' : 'people'} onViewChange={(view) => navigate(view === 'emulator' ? 'Emulator operations' : 'Admin')} />
-          : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} />}
+          : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} isAdmin={user.role === 'admin'} />}
       </div>)}
         <footer className="page-footer"><span>© 2026 SmartBuilder</span><span className="footer-links"><button onClick={() => navigate('Docs')}>Documentation <ExternalLink size={12} /></button><span>·</span><button onClick={() => navigate('Status')}>System status</button></span><span className="footer-version">API v1</span></footer>
       </div>{notice && <div className="toast-message" role="status"><Check size={16} />{notice}</div>}

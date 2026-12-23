@@ -53,6 +53,17 @@ export type AdminEmulatorDiagnostics = {
   sessions: EmulatorDiagnosticSession[]
   containers: EmulatorDiagnosticContainer[]
 }
+export type AdminEmulatorHostStatus = {
+  checked_at: string
+  configured: boolean
+  ready: boolean
+  can_start: boolean
+  phase: 'unconfigured' | 'stopped' | 'waking' | 'bootstrapping' | 'ready' | string
+  codespace_name?: string
+  codespace_state?: string
+  web_url?: string
+  message: string
+}
 export type EmulatorSessionInspection = {
   checked_at: string
   session: EmulatorDiagnosticSession
@@ -286,6 +297,8 @@ export const backend = {
   updateAdminUserRole: (userID: string, role: UserRole) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   updateAdminUserStatus: (userID: string, status: UserStatus) => api<AdminUser>(`/admin/users/${encodeURIComponent(userID)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   adminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator'),
+  adminEmulatorHost: () => api<AdminEmulatorHostStatus>('/admin/emulator/host'),
+  startAdminEmulatorHost: () => api<AdminEmulatorHostStatus>('/admin/emulator/host/start', { method: 'POST', body: '{}' }),
   inspectAdminEmulatorSession: (sessionID: string) => api<EmulatorSessionInspection>(`/admin/emulator/sessions/${encodeURIComponent(sessionID)}/inspect`),
   cleanupAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/cleanup', { method: 'POST', body: '{}' }),
   resetAdminEmulator: () => api<AdminEmulatorDiagnostics>('/admin/emulator/reset', { method: 'POST', body: '{}' }),

@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import {
-  Activity, AlertTriangle, Box, CheckCircle2, CircleGauge, Cpu, Database,
+  Activity, AlertTriangle, Box, CheckCircle2, CircleGauge, CloudCog, Cpu, Database,
   HardDrive, MemoryStick, RefreshCw, ScanSearch, Server, ShieldCheck, Square, TerminalSquare, Trash2, Wifi, X,
 } from 'lucide-react'
-import { AdminEmulatorDiagnostics, backend, EmulatorDiagnosticSession, EmulatorSessionInspection } from '../../lib/api'
+import { AdminEmulatorDiagnostics, AdminEmulatorHostStatus, backend, EmulatorDiagnosticSession, EmulatorSessionInspection } from '../../lib/api'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
 type Props = { onNotice: (message: string) => void }
@@ -37,6 +37,7 @@ function Meter({ value }: { value: number }) {
 
 export function EmulatorOperations({ onNotice }: Props) {
   const [data, setData] = useState<AdminEmulatorDiagnostics | null>(null)
+  const [host, setHost] = useState<AdminEmulatorHostStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [action, setAction] = useState('')
@@ -45,22 +46,34 @@ export function EmulatorOperations({ onNotice }: Props) {
   const [inspection, setInspection] = useState<EmulatorSessionInspection | null>(null)
   const [inspecting, setInspecting] = useState('')
 
+  const hostStarting = host?.phase === 'waking' || host?.phase === 'bootstrapping'
+
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true)
     else setLoading(true)
     try {
-      const result = await backend.adminEmulator()
-      setData(result)
-      setError('')
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Could not reach the emulator host.')
+      const [diagnosticsResult, hostResult] = await Promise.allSettled([
+        backend.adminEmulator(),
+        backend.adminEmulatorHost(),
+      ])
+      if (hostResult.status === 'fulfilled') setHost(hostResult.value)
+      if (diagnosticsResult.status === 'fulfilled') {
+        setData(diagnosticsResult.value)
+        setError('')
+      } else {
+        setData(null)
+        setError(diagnosticsResult.reason instanceof Error ? diagnosticsResult.reason.message : 'Could not reach the emulator host.')
+      }
+      if (hostResult.status === 'rejected' && diagnosticsResult.status === 'rejected') {
+        setError(hostResult.reason instanceof Error ? hostResult.reason.message : 'Could not inspect the preview host.')
+      }
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
   }, [])
 
-  useVisiblePolling(() => load(Boolean(data)), 10_000)
+  useVisiblePolling(() => load(Boolean(data) || Boolean(host)), hostStarting ? 5_000 : 10_000)
 
   const staleContainers = useMemo(() => data?.containers.filter((container) => !container.managed) ?? [], [data])
 
@@ -102,7 +115,21 @@ export function EmulatorOperations({ onNotice }: Props) {
     }
   }
 
-  if (loading && !data) {
+  async function startHost() {
+    setAction('start-host')
+    setError('')
+    try {
+      const result = await backend.startAdminEmulatorHost()
+      setHost(result)
+      onNotice(result.ready ? 'The preview host is ready.' : 'The Codespace is waking. Emulator services will start automatically.')
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : 'Could not start the preview host.')
+    } finally {
+      setAction('')
+    }
+  }
+
+  if (loading && !data && !host) {
     return <div className="emulator-ops-loading" aria-busy="true"><RefreshCw className="spin" size={20} /> Connecting to the emulator host…</div>
   }
 
@@ -112,8 +139,16 @@ export function EmulatorOperations({ onNotice }: Props) {
         {data?.status === 'ready' ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
         <div><strong>{data?.status === 'ready' ? 'Host is ready' : 'Host needs attention'}</strong><span>{data ? `Checked ${dateTime(data.checked_at)} · uptime ${duration(data.uptime_seconds)}` : 'No host response'}</span></div>
       </div>
-      <button className="secondary-button" type="button" disabled={refreshing || Boolean(action)} onClick={() => void load(true)}><RefreshCw size={15} className={refreshing ? 'spin' : ''} /> Refresh</button>
+      <div className="emulator-host-actions">
+        {!host?.ready && <button className="primary-button emulator-host-start" type="button" disabled={!host?.configured || !host.can_start || hostStarting || Boolean(action)} onClick={() => void startHost()}>
+          {hostStarting || action === 'start-host' ? <RefreshCw size={15} className="spin" /> : <CloudCog size={15} />}
+          {action === 'start-host' ? 'Requesting startup…' : hostStarting ? 'Starting preview host…' : host?.configured ? 'Start preview host' : 'Startup not configured'}
+        </button>}
+        <button className="secondary-button" type="button" disabled={refreshing || Boolean(action)} onClick={() => void load(true)}><RefreshCw size={15} className={refreshing ? 'spin' : ''} /> Refresh</button>
+      </div>
     </div>
+
+    {host && !host.ready && <div className={`emulator-host-lifecycle phase-${host.phase}`}><CloudCog size={17} /><div><strong>{host.message}</strong><span>{host.codespace_name ? `${host.codespace_name} · ${host.codespace_state || host.phase}` : 'Configure the Codespace name and lifecycle token in the backend.'}</span></div></div>}
 
     {error && <div className="admin-error emulator-ops-error" role="alert"><AlertTriangle size={16} /><span>{error}</span><button type="button" onClick={() => void load(true)}>Try again</button></div>}
     {data?.error && <div className="emulator-health-warning"><AlertTriangle size={16} /><span>{data.error}</span></div>}
