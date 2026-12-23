@@ -263,6 +263,7 @@ export const backend = {
   disconnectGitHub: () => api<{ message: string }>('/integrations/github/connection', { method: 'DELETE' }),
   logout: () => api<{ message: string }>('/auth/logout', { method: 'POST', body: '{}' }),
   addProject: (input: { name: string; repo: string; platform: string; runtime: string; toolchain: Toolchain; auto_setup?: boolean }) => api<{ workspace: Workspace }>('/projects', { method: 'POST', body: JSON.stringify(input) }),
+  deleteProject: (projectID: string) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}`, { method: 'DELETE' }),
   updateProjectPlatform: (projectID: string, platform: string) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/platform`, { method: 'PATCH', body: JSON.stringify({ platform }) }),
   updateProjectToolchain: (projectID: string, toolchain: Toolchain) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/toolchain`, { method: 'PATCH', body: JSON.stringify({ toolchain }) }),
   configureAndroidRelease: (projectID: string, input: { keystore_base64: string; keystore_password: string; key_alias: string; key_password: string; package_name: string; google_play_service_account_json?: string; google_play_track: string }) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/release/android`, { method: 'PATCH', body: JSON.stringify(input) }),

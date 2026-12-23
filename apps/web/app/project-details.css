@@ -3,6 +3,22 @@
 .workspace-project-button { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .workspace-project-button:hover, .workspace-project-button:focus-visible { background: var(--surface-raised); outline: none; }
 .workspace-project-button .project-row-action { margin-left: 0; }
+.project-row-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.project-delete-action { color: var(--red); }
+.project-delete-action:hover { color: #ff9da3; }
+.project-delete-modal-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px; background: rgb(3 8 11 / 76%); backdrop-filter: blur(5px); }
+.project-delete-modal { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 15px; width: min(100%, 460px); padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--foreground); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); }
+.project-delete-modal-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border)); border-radius: 11px; background: color-mix(in srgb, var(--red) 9%, transparent); color: var(--red); }
+.project-delete-modal-copy { min-width: 0; }
+.project-delete-modal-eyebrow { color: var(--red); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.project-delete-modal h2 { margin: 5px 0 7px; font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+.project-delete-modal p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.project-delete-modal-error { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; padding: 10px 11px; border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--red) 7%, transparent); color: var(--red); font-size: 11px; line-height: 1.5; }
+.project-delete-modal-error svg { flex: 0 0 auto; margin-top: 1px; }
+.project-delete-modal-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; padding-top: 3px; }
+.project-delete-confirm { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 1px solid color-mix(in srgb, var(--red) 70%, var(--border)); border-radius: 7px; background: color-mix(in srgb, var(--red) 14%, var(--surface)); color: var(--red); font-size: 12px; font-weight: 700; cursor: pointer; }
+.project-delete-confirm:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 22%, var(--surface)); }
+.project-delete-confirm:disabled, .project-delete-modal-actions button:disabled { opacity: .65; cursor: wait; }
 .project-detail-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(270px, .7fr); gap: 15px; align-items: start; }
 .project-detail-main { display: grid; grid-column: 1; gap: 15px; min-width: 0; }
 .project-setup-panel { min-width: 0; }
@@ -87,4 +103,11 @@
   .release-config-grid, .release-fields { grid-template-columns: 1fr; }
   .release-wide-field { grid-column: 1; }
   .release-save-button { width: 100%; }
+  .project-row-actions { gap: 8px; }
+  .project-row-actions .project-row-action { font-size: 0; min-width: auto; }
+  .project-row-actions .project-row-action svg { width: 15px; height: 15px; }
+  .project-delete-modal-backdrop { align-items: end; padding: 12px; }
+  .project-delete-modal { padding: 18px; }
+  .project-delete-modal-actions { flex-direction: column-reverse; }
+  .project-delete-modal-actions button { width: 100%; }
 }

@@ -266,10 +266,60 @@ function ProjectReleaseEditor({ project, onWorkspaceChange, onNotice }: { projec
   </div><div className="release-security-note"><ShieldCheck size={15} /><span>Your GitHub App needs <strong>Repository permissions → Secrets: Read and write</strong>. Google Play uploads are released to the chosen track; Apple uploads arrive in App Store Connect/TestFlight and still follow Apple processing and review.</span></div></section>
 }
 
-function Projects({ workspace, onNavigate, onOpenProject }: Props) {
+function DeleteProjectAction({ project, onWorkspaceChange, onNavigate, onNotice, redirectAfterDelete = false }: { project: Project; onWorkspaceChange: (workspace: Workspace) => void; onNavigate: (label: string) => void; onNotice: (message: string) => void; redirectAfterDelete?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !pending) setOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open, pending])
+
+  async function deleteProject() {
+    setPending(true)
+    setError('')
+    try {
+      const result = await backend.deleteProject(project.id)
+      onWorkspaceChange(result.workspace)
+      setOpen(false)
+      onNotice(`${project.name} was deleted.`)
+      if (redirectAfterDelete) onNavigate('Projects')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not delete this project.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <>
+    <button type="button" className="text-button project-delete-action" onClick={(event) => { event.stopPropagation(); setError(''); setOpen(true) }} aria-label={`Delete ${project.name}`}><Trash2 size={13} />Delete</button>
+    {open && <div className="project-delete-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) setOpen(false) }} onClick={(event) => event.stopPropagation()}>
+      <section className="project-delete-modal" role="dialog" aria-modal="true" aria-labelledby={`delete-project-title-${project.id}`} aria-describedby={`delete-project-description-${project.id}`}>
+        <span className="project-delete-modal-icon"><Trash2 size={20} /></span>
+        <div className="project-delete-modal-copy">
+          <span className="project-delete-modal-eyebrow">Delete project</span>
+          <h2 id={`delete-project-title-${project.id}`}>Delete {project.name}?</h2>
+          <p id={`delete-project-description-${project.id}`}>This removes the project and its stored builds, artifacts, previews, and linked deployments. This action cannot be undone.</p>
+        </div>
+        {error && <div className="project-delete-modal-error" role="alert"><AlertTriangle size={15} /><span>{error}</span></div>}
+        <div className="project-delete-modal-actions">
+          <button type="button" className="secondary-button" onClick={() => setOpen(false)} disabled={pending}>Cancel</button>
+          <button type="button" className="project-delete-confirm" onClick={() => void deleteProject()} disabled={pending}>{pending ? <LoaderCircle className="auth-spinner" size={14} /> : <Trash2 size={14} />}{pending ? 'Deleting…' : 'Delete project'}</button>
+        </div>
+      </section>
+    </div>}
+  </>
+}
+
+function Projects({ workspace, onNavigate, onOpenProject, onWorkspaceChange, onNotice }: Props) {
   const readyProjects = workspace.projects.filter((project) => project.cicd_ready)
   const activeBuilds = workspace.builds.filter((build) => build.status === 'Queued' || build.status === 'Running')
-  return <><PageHeader eyebrow="WORKSPACE / PROJECTS" title="Projects" description="Repositories verified for SmartBuilder and GitHub Actions." action="Connect project" onAction={() => onNavigate('New project')} /><SummaryTiles items={[{ label: 'All projects', value: String(workspace.projects.length), note: 'Across your workspace', icon: Layers3 }, { label: 'CI/CD ready', value: String(readyProjects.length), note: 'Verified repositories', icon: GitBranch }, { label: 'Building now', value: String(activeBuilds.length), note: 'Queued or running', icon: Activity }]} /><section className="workspace-panel"><div className="workspace-panel-heading"><div><h2>All projects</h2><p>Select a project to review its complete CI/CD setup.</p></div></div><div className="workspace-project-list">{workspace.projects.map((project) => <button type="button" className="workspace-project-row workspace-project-button" key={project.id} onClick={() => onOpenProject(project.id)}><ProjectRuntimeIcon runtime={project.runtime} /><div className="workspace-project-name"><strong>{project.name}</strong><span><GitBranch size={12} />{project.repo}</span></div><span className="workspace-project-platform">{project.platform}<small>{project.runtime}</small></span><State value={project.cicd_ready ? 'CI/CD ready' : 'Setup required'} /><span className="workspace-project-time">{project.workflow_file ?? 'Workflow missing'}</span><span className="text-button project-row-action">View project <ArrowRight size={13} /></span></button>)}{workspace.projects.length === 0 && <EmptyState icon={Layers3} title="No projects connected" detail="Install the GitHub App and verify your first mobile repository." action="Connect a project" onAction={() => onNavigate('New project')} />}</div></section></>
+  return <><PageHeader eyebrow="WORKSPACE / PROJECTS" title="Projects" description="Repositories verified for SmartBuilder and GitHub Actions." action="Connect project" onAction={() => onNavigate('New project')} /><SummaryTiles items={[{ label: 'All projects', value: String(workspace.projects.length), note: 'Across your workspace', icon: Layers3 }, { label: 'CI/CD ready', value: String(readyProjects.length), note: 'Verified repositories', icon: GitBranch }, { label: 'Building now', value: String(activeBuilds.length), note: 'Queued or running', icon: Activity }]} /><section className="workspace-panel"><div className="workspace-panel-heading"><div><h2>All projects</h2><p>Select a project to review its complete CI/CD setup.</p></div></div><div className="workspace-project-list">{workspace.projects.map((project) => <div className="workspace-project-row workspace-project-button" key={project.id} role="button" tabIndex={0} onClick={() => onOpenProject(project.id)} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenProject(project.id) } }}><ProjectRuntimeIcon runtime={project.runtime} /><div className="workspace-project-name"><strong>{project.name}</strong><span><GitBranch size={12} />{project.repo}</span></div><span className="workspace-project-platform">{project.platform}<small>{project.runtime}</small></span><State value={project.cicd_ready ? 'CI/CD ready' : 'Setup required'} /><span className="workspace-project-time">{project.workflow_file ?? 'Workflow missing'}</span><span className="project-row-actions"><button type="button" className="text-button project-row-action" onClick={(event) => { event.stopPropagation(); onOpenProject(project.id) }}>View project <ArrowRight size={13} /></button><DeleteProjectAction project={project} onWorkspaceChange={onWorkspaceChange} onNavigate={onNavigate} onNotice={onNotice} /></span></div>)}{workspace.projects.length === 0 && <EmptyState icon={Layers3} title="No projects connected" detail="Install the GitHub App and verify your first mobile repository." action="Connect a project" onAction={() => onNavigate('New project')} />}</div></section></>
 }
 
 function ProjectPlatformSetup({ project, onWorkspaceChange, onNotice }: { project: Project; onWorkspaceChange: (workspace: Workspace) => void; onNotice: (message: string) => void }) {
@@ -371,6 +421,7 @@ function ProjectDetailsView({ workspace, selectedProjectID, onNavigate, onOpenBu
         </dl>
         <ProjectPlatformSetup project={project} onWorkspaceChange={onWorkspaceChange} onNotice={onNotice} />
         <a className="secondary-button project-repository-link" href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer">Open repository <ExternalLink size={13} /></a>
+        <DeleteProjectAction project={project} onWorkspaceChange={onWorkspaceChange} onNavigate={onNavigate} onNotice={onNotice} redirectAfterDelete />
       </aside>
     </div>
   </>
