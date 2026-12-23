@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SectionPage } from './components/section-page'
 import { AdminDashboard } from './components/admin-dashboard'
 import { ProjectRuntimeIcon } from './components/project-runtime-icon'
@@ -133,11 +133,41 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState('')
   const [selectedBuildID, setSelectedBuildID] = useState<string | null>(null)
   const [selectedProjectID, setSelectedProjectID] = useState<string | null>(null)
+  const [visitedPages, setVisitedPages] = useState<string[]>(['Overview'])
+  const activeRef = useRef(active)
+  const scrollPositionsRef = useRef<Record<string, number>>({})
+  const shouldRestoreScrollRef = useRef(false)
+
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [])
+
+  useLayoutEffect(() => {
+    activeRef.current = active
+    setVisitedPages((pages) => pages.includes(active) ? pages : [...pages, active])
+    if (!shouldRestoreScrollRef.current) return
+    shouldRestoreScrollRef.current = false
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollPositionsRef.current[active] ?? 0, behavior: 'instant' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [active])
+
+  function activatePage(label: string) {
+    const current = activeRef.current
+    if (current === label) return
+    scrollPositionsRef.current[current] = window.scrollY
+    shouldRestoreScrollRef.current = true
+    activeRef.current = label
+    setActive(label)
+  }
 
   useEffect(() => {
     function syncPageFromUrl() {
       const page = new URLSearchParams(window.location.search).get('page') ?? 'overview'
-      setActive(knownPages.find((known) => known.toLowerCase().replace(/\s+/g, '-') === page) ?? 'Overview')
+      activatePage(knownPages.find((known) => known.toLowerCase().replace(/\s+/g, '-') === page) ?? 'Overview')
       setSelectedBuildID(new URLSearchParams(window.location.search).get('build'))
       setSelectedProjectID(new URLSearchParams(window.location.search).get('project'))
     }
@@ -162,7 +192,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user || active !== 'Admin' || user.role === 'admin') return
-    setActive('Overview')
+    activatePage('Overview')
     window.history.replaceState({ page: 'Overview' }, '', '/')
   }, [active, user])
 
@@ -195,16 +225,16 @@ export default function DashboardPage() {
   }
   function showNotice(message: string) { setNotice(message); window.setTimeout(() => setNotice(''), 3200) }
   function navigate(label: string) {
-    setActive(label); setNotice('')
+    activatePage(label); setNotice('')
     const page = label === 'Overview' ? '' : `?page=${encodeURIComponent(label.toLowerCase().replace(/\s+/g, '-'))}`
     window.history.pushState({ page: label }, '', `/${page}`)
   }
   function openBuild(buildID: string) {
-    setSelectedBuildID(buildID); setActive('Build details'); setNotice('')
+    setSelectedBuildID(buildID); activatePage('Build details'); setNotice('')
     window.history.pushState({ page: 'Build details', build: buildID }, '', `/?page=build-details&build=${encodeURIComponent(buildID)}`)
   }
   function openProject(projectID: string) {
-    setSelectedProjectID(projectID); setActive('Project details'); setNotice('')
+    setSelectedProjectID(projectID); activatePage('Project details'); setNotice('')
     window.history.pushState({ page: 'Project details', project: projectID }, '', `/?page=project-details&project=${encodeURIComponent(projectID)}`)
   }
 
@@ -218,12 +248,17 @@ export default function DashboardPage() {
   return <div className="app-shell">
     <Sidebar active={active} user={user} workspace={workspace} onNavigate={navigate} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={signOut} />
     <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button></div></header>
-      <div className="content-wrap">{active === 'Overview' ? <>
+      <div className="content-wrap"><div className="page-cache-entry" hidden={active !== 'Overview'}>
         <section className="page-intro"><div><div className="eyebrow"><span className="live-indicator" />BUILD PLATFORM <span className="eyebrow-divider">/</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()}</div><h1>Good to see you, {firstName} <Sparkles className="greeting-sparkle" size={17} /></h1><p className="intro-copy">Here&apos;s what&apos;s happening across your projects.</p></div><div className="intro-actions"><button className="secondary-button" onClick={() => navigate('New project')}><Plus size={16} /> New project</button><button className="primary-button" onClick={() => navigate('New build')}><Zap size={15} fill="currentColor" /> Start a build</button></div></section>
         <section className="metrics-grid"><article className="metric-card"><div className="metric-top"><span className="metric-label">Total builds</span><span className="metric-icon"><Activity size={17} /></span></div><div className="metric-main"><strong>{builds.length}</strong><span className="metric-change positive"><ArrowUpRight size={14} /> Live data</span></div><p className="metric-foot">Stored in your workspace</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Success rate</span><span className="metric-icon"><ShieldCheck size={17} /></span></div><div className="metric-main"><strong>{successRate}<span className="metric-unit">%</span></strong></div><p className="metric-foot">Across current build history</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Running builds</span><span className="metric-icon"><Clock3 size={17} /></span></div><div className="metric-main"><strong>{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong><span className="metric-change positive"><ArrowDownRight size={14} /> Active</span></div><p className="metric-foot">Queued and running in GitHub</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">CI/CD ready</span><span className="metric-icon"><Layers3 size={17} /></span></div><div className="metric-main"><strong>{readyProjects.length}</strong><span className="metric-change neutral">of {workspace.projects.length} projects</span></div><p className="metric-foot">Verified GitHub repositories</p></article></section>
         <section className="projects-section"><div className="section-heading"><div><div className="section-title-row"><h2>Your projects</h2><span className="section-count">{workspace.projects.length}</span></div><p>Connect repositories and verify their GitHub Actions setup.</p></div><button className="text-button" onClick={() => navigate('Projects')}>All projects <ArrowRight size={15} /></button></div><div className="project-grid">{workspace.projects.slice(0, 3).map((project) => <article className="project-card project-card-clickable" key={project.id} role="link" tabIndex={0} onClick={() => openProject(project.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProject(project.id) } }}><div className="project-card-top"><ProjectRuntimeIcon runtime={project.runtime} /><button className="icon-button subtle-button" onClick={(event) => { event.stopPropagation(); openProject(project.id) }} aria-label={`View ${project.name} details`}><ArrowRight size={17} /></button></div><div className="project-title-line"><h3>{project.name}</h3><span className={project.cicd_ready ? 'connected-dot' : 'setup-dot'} /></div><p className="project-repo"><GitBranch size={13} /> {project.repo}</p><div className="project-meta"><span>{project.platform.includes('Android') ? <Cpu size={13} /> : <Smartphone size={13} />}{project.platform}</span><span className="platform-version">{project.runtime}</span></div><div className="project-latest"><span className={`latest-status ${project.cicd_ready ? '' : 'setup-required'}`}>{project.cicd_ready ? <Check size={12} /> : <Clock3 size={12} />} {project.cicd_ready ? 'CI/CD ready' : 'Setup required'}</span><span>{project.last}</span></div></article>)}<button className="add-project-card" onClick={() => navigate('New project')}><span className="add-project-icon"><Plus size={19} /></span><strong>Add a project</strong><span>Connect a repository to get started</span></button></div></section>
         <section className="builds-section"><div className="section-heading builds-heading"><div><div className="section-title-row"><h2>Recent builds</h2><span className="section-count">{builds.length}</span></div><p>Latest activity from your projects.</p></div><button className="text-button" onClick={() => navigate('Builds')}>View all builds <ArrowRight size={15} /></button></div><div className="builds-toolbar"><div className="filter-tabs">{['All builds', 'Succeeded', 'Running', 'Failed'].map((name) => <button key={name} className={`filter-tab ${filter === name ? 'filter-active' : ''}`} onClick={() => setFilter(name)}>{name}</button>)}</div><label className="build-search"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter builds..." /></label></div><div className="build-table-wrap"><table className="build-table"><thead><tr><th>PROJECT</th><th>BRANCH</th><th>PLATFORM / OUTPUT</th><th>STATUS</th><th>DURATION</th><th>STARTED</th><th /></tr></thead><tbody>{filteredBuilds.slice(0, 6).map((build) => <tr key={build.id}><td><div className="build-project"><span className={`table-app-icon project-${build.icon.toLowerCase()}`}>{build.icon}</span><strong>{build.app}</strong></div></td><td><span className="branch-cell"><GitBranch size={13} /> {build.branch}</span><span className="commit-cell"><GitCommitHorizontal size={13} /> {build.commit}</span></td><td><span className="platform-cell">{buildTargetLabel(build)}</span></td><td><StatusPill status={build.status} /></td><td>{build.duration}</td><td>{build.time}</td><td><button className="icon-button row-more" onClick={() => openBuild(build.id)} aria-label={`View ${build.app} build steps`}><MoreHorizontal size={17} /></button></td></tr>)}</tbody></table>{filteredBuilds.length === 0 && <div className="empty-builds"><Layers3 size={17} /><span>{builds.length === 0 ? 'No builds yet. Connect a project to get started.' : 'No builds match your filters.'}</span></div>}</div><button className="mobile-build-list" onClick={() => navigate('Builds')}><span><Terminal size={15} /> Open build history</span><ArrowRight size={15} /></button></section>
-      </> : active === 'Admin' && user.role === 'admin' ? <AdminDashboard currentUser={user} onNotice={showNotice} /> : <SectionPage active={active} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} />}
+      </div>
+      {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className="page-cache-entry" hidden={active !== page} key={page}>
+        {page === 'Admin' && user.role === 'admin'
+          ? <AdminDashboard currentUser={user} onNotice={showNotice} />
+          : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} />}
+      </div>)}
         <footer className="page-footer"><span>© 2026 SmartBuilder</span><span className="footer-links"><button onClick={() => navigate('Docs')}>Documentation <ExternalLink size={12} /></button><span>·</span><button onClick={() => navigate('Status')}>System status</button></span><span className="footer-version">API v1</span></footer>
       </div>{notice && <div className="toast-message" role="status"><Check size={16} />{notice}</div>}
     </main>
