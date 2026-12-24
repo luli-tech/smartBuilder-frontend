@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SectionPage } from './components/section-page'
 import { AdminDashboard } from './components/admin-dashboard'
 import { ProjectRuntimeIcon } from './components/project-runtime-icon'
-import { backend, Build, buildTargetLabel, UnauthorizedError, User, Workspace } from '../lib/api'
+import { backend, Build, buildTargetLabel, normalizeWorkspace, UnauthorizedError, User, Workspace } from '../lib/api'
 import { useVisiblePolling } from './hooks/use-visible-polling'
 import './section-pages.css'
 import './cicd-flow.css'
@@ -180,7 +180,7 @@ export default function DashboardPage() {
     async function load() {
       try {
         const [session, workspaceResult] = await Promise.all([backend.session(), backend.workspace()])
-        if (!cancelled) { setUser(session.user); setWorkspace(workspaceResult.workspace) }
+        if (!cancelled) { setUser(session.user); setWorkspace(normalizeWorkspace(workspaceResult.workspace)) }
       } catch (error) {
         if (cancelled) return
         if (error instanceof UnauthorizedError) { router.replace('/sign-in'); return }
@@ -200,7 +200,7 @@ export default function DashboardPage() {
   useVisiblePolling(async () => {
     try {
       const result = await backend.workspace()
-      setWorkspace(result.workspace)
+      setWorkspace(normalizeWorkspace(result.workspace))
     } catch (error) {
       if (error instanceof UnauthorizedError) router.replace('/sign-in')
     }
@@ -217,13 +217,14 @@ export default function DashboardPage() {
     try {
       const [session, workspaceResult] = await Promise.all([backend.session(), backend.workspace()])
       setUser(session.user)
-      setWorkspace(workspaceResult.workspace)
+      setWorkspace(normalizeWorkspace(workspaceResult.workspace))
     } catch (error) {
       if (error instanceof UnauthorizedError) { router.replace('/sign-in'); return }
       setLoadError(error instanceof Error ? error.message : 'Service unavailable')
     }
   }
   function showNotice(message: string) { setNotice(message); window.setTimeout(() => setNotice(''), 3200) }
+  function updateWorkspace(nextWorkspace: Workspace) { setWorkspace(normalizeWorkspace(nextWorkspace)) }
   function navigate(label: string) {
     activatePage(label); setNotice('')
     const page = label === 'Overview' ? '' : `?page=${encodeURIComponent(label.toLowerCase().replace(/\s+/g, '-'))}`
@@ -257,7 +258,7 @@ export default function DashboardPage() {
       {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className="page-cache-entry" hidden={active !== page} key={page}>
         {['Admin', 'Emulator operations'].includes(page) && user.role === 'admin'
           ? <AdminDashboard currentUser={user} onNotice={showNotice} initialView={page === 'Emulator operations' ? 'emulator' : 'people'} onViewChange={(view) => navigate(view === 'emulator' ? 'Emulator operations' : 'Admin')} />
-          : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={setWorkspace} onNotice={showNotice} isAdmin={user.role === 'admin'} isPageVisible={active === page} />}
+          : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={updateWorkspace} onNotice={showNotice} isAdmin={user.role === 'admin'} isPageVisible={active === page} />}
       </div>)}
         <footer className="page-footer"><span>© 2026 SmartBuilder</span><span className="footer-links"><button onClick={() => navigate('Docs')}>Documentation <ExternalLink size={12} /></button><span>·</span><button onClick={() => navigate('Status')}>System status</button></span><span className="footer-version">API v1</span></footer>
       </div>{notice && <div className="toast-message" role="status"><Check size={16} />{notice}</div>}

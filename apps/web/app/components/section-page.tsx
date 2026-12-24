@@ -855,8 +855,9 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
 }
 
 function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin, isPageVisible = true }: Props) {
-  const previews = workspace.previews ?? []
-  const runnableArtifacts = workspace.artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
+  const artifacts = workspace.artifacts ?? []
+  const previews = (workspace.previews ?? []).map((preview) => ({ ...preview, screenshots: preview.screenshots ?? [] }))
+  const runnableArtifacts = artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
   const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
   const [selectedPreviewID, setSelectedPreviewID] = useState(previews[0]?.id ?? '')
   const [screenshotName, setScreenshotName] = useState('Screen 1')
@@ -876,7 +877,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const pageWasVisible = useRef(isPageVisible)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
-  const matchingScreenshotArtifact = selectedArtifact && workspace.artifacts.find((artifact) => artifact.status === 'Ready' && artifact.kind === 'iOS Screenshot' && artifact.project_id === selectedArtifact.project_id && artifact.build_id === selectedArtifact.build_id)
+  const matchingScreenshotArtifact = selectedArtifact && artifacts.find((artifact) => artifact.status === 'Ready' && artifact.kind === 'iOS Screenshot' && artifact.project_id === selectedArtifact.project_id && artifact.build_id === selectedArtifact.build_id)
   const buildScreenshot = selectedArtifact?.downloads.find((download) => download.kind === 'Screenshot') ?? matchingScreenshotArtifact?.downloads.find((download) => download.kind === 'Screenshot')
   const previewPlatform = activePreview?.platform ?? (selectedArtifact?.kind === 'iOS Simulator' ? 'ios' : 'android')
   const platformLabel = previewPlatform === 'ios' ? 'iOS' : 'Android'

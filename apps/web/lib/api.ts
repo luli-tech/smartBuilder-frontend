@@ -185,6 +185,35 @@ export type Workspace = {
   settings: Settings
 }
 
+const defaultWorkspaceSettings: Settings = {
+  name: 'Workspace',
+  slug: 'workspace',
+  region: 'us-east',
+  default_platform: 'both',
+  session_timeout: '12-hours',
+  build_notifications: true,
+  deploy_notifications: true,
+  weekly_summary: true,
+}
+
+export function normalizeWorkspace(workspace: Workspace | null | undefined): Workspace {
+  const source = workspace ?? ({} as Workspace)
+  return {
+    ...source,
+    projects: source.projects ?? [],
+    builds: source.builds ?? [],
+    workflows: source.workflows ?? [],
+    artifacts: source.artifacts ?? [],
+    previews: (source.previews ?? []).map((preview) => ({
+      ...preview,
+      screenshots: preview.screenshots ?? [],
+    })),
+    deployments: source.deployments ?? [],
+    members: source.members ?? [],
+    settings: { ...defaultWorkspaceSettings, ...(source.settings ?? {}) },
+  }
+}
+
 type APIError = {
   error?: { message?: unknown } | string
   message?: unknown
