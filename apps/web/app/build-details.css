@@ -6,6 +6,13 @@
 .build-details-actions .secondary-button { min-height: 32px; font-size: 10px; text-decoration: none; }
 .build-details-actions .build-cancel-button { border-color: rgba(248, 113, 113, .4); color: var(--red); }
 .build-details-actions .build-cancel-button:hover:not(:disabled) { border-color: rgba(248, 113, 113, .7); background: rgba(248, 113, 113, .08); }
+.build-details-actions .build-delete-action { min-height: 32px; padding: 0 10px; border: 1px solid rgba(248, 113, 113, .4); border-radius: 6px; color: var(--red); text-decoration: none; }
+.build-details-actions .build-delete-action:hover:not(:disabled) { border-color: rgba(248, 113, 113, .7); background: rgba(248, 113, 113, .08); }
+.build-details-actions .build-delete-action:disabled { opacity: .55; cursor: not-allowed; }
+.build-row-actions { display: flex; align-items: center; gap: 12px; }
+.build-delete-action { color: var(--red); }
+.build-delete-action:hover:not(:disabled) { color: #ff9da3; }
+.build-delete-action:disabled { opacity: .5; cursor: not-allowed; }
 .build-details-error { display: flex; align-items: center; gap: 9px; margin: 16px 20px 0; padding: 11px 12px; border: 1px solid rgba(248, 113, 113, .35); border-radius: 7px; background: rgba(248, 113, 113, .08); color: var(--red); font-size: 11px; }
 .build-jobs { display: grid; gap: 14px; padding: 18px; background: #0d1114; }
 .build-job { border: 1px solid var(--border-soft); border-radius: 10px; background: #101519; overflow: hidden; box-shadow: 0 12px 34px rgba(0, 0, 0, .16); }

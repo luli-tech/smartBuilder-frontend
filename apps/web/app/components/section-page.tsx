@@ -6,7 +6,7 @@ import {
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
-import { backend, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
+import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
@@ -316,6 +316,57 @@ function DeleteProjectAction({ project, onWorkspaceChange, onNavigate, onNotice,
   </>
 }
 
+function DeleteBuildAction({ build, onWorkspaceChange, onNavigate, onNotice }: { build: Build; onWorkspaceChange: (workspace: Workspace) => void; onNavigate: (label: string) => void; onNotice: (message: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const active = build.status === 'Queued' || build.status === 'Running'
+
+  useEffect(() => {
+    if (!open) return
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !pending) setOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open, pending])
+
+  async function deleteBuild() {
+    setPending(true)
+    setError('')
+    try {
+      const result = await backend.deleteBuild(build.id)
+      onWorkspaceChange(result.workspace)
+      setOpen(false)
+      onNotice(`${build.app} build was deleted.`)
+      onNavigate('Builds')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not delete this build.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <>
+    <button type="button" className="text-button build-delete-action" onClick={(event) => { event.stopPropagation(); setError(''); setOpen(true) }} disabled={active} aria-label={active ? `Cancel ${build.app} build before deleting` : `Delete ${build.app} build`} title={active ? 'Cancel this build before deleting it' : 'Delete build'}><Trash2 size={13} />Delete</button>
+    {open && <div className="project-delete-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) setOpen(false) }} onClick={(event) => event.stopPropagation()}>
+      <section className="project-delete-modal" role="dialog" aria-modal="true" aria-labelledby={`delete-build-title-${build.id}`} aria-describedby={`delete-build-description-${build.id}`}>
+        <span className="project-delete-modal-icon"><Trash2 size={20} /></span>
+        <div className="project-delete-modal-copy">
+          <span className="project-delete-modal-eyebrow">Delete build</span>
+          <h2 id={`delete-build-title-${build.id}`}>Delete this build?</h2>
+          <p id={`delete-build-description-${build.id}`}>This removes the build record and its linked artifacts, previews, and deployments from SmartBuilder. The GitHub Actions run itself is not deleted.</p>
+        </div>
+        {error && <div className="project-delete-modal-error" role="alert"><AlertTriangle size={15} /><span>{error}</span></div>}
+        <div className="project-delete-modal-actions">
+          <button type="button" className="secondary-button" onClick={() => setOpen(false)} disabled={pending}>Cancel</button>
+          <button type="button" className="project-delete-confirm" onClick={() => void deleteBuild()} disabled={pending}>{pending ? <LoaderCircle className="auth-spinner" size={14} /> : <Trash2 size={14} />}{pending ? 'Deleting…' : 'Delete build'}</button>
+        </div>
+      </section>
+    </div>}
+  </>
+}
+
 function Projects({ workspace, onNavigate, onOpenProject, onWorkspaceChange, onNotice }: Props) {
   const readyProjects = workspace.projects.filter((project) => project.cicd_ready)
   const activeBuilds = workspace.builds.filter((build) => build.status === 'Queued' || build.status === 'Running')
@@ -427,9 +478,9 @@ function ProjectDetailsView({ workspace, selectedProjectID, onNavigate, onOpenBu
   </>
 }
 
-function Builds({ workspace, onNavigate, onOpenBuild }: Props) {
+function Builds({ workspace, onNavigate, onOpenBuild, onWorkspaceChange, onNotice }: Props) {
   const successes = workspace.builds.filter((build) => build.status === 'Succeeded').length
-  return <><PageHeader eyebrow="WORKSPACE / BUILDS" title="Build history" description="SmartBuilder dispatches GitHub Actions and keeps this status in sync." action="Start a build" onAction={() => onNavigate('New build')} /><SummaryTiles items={[{ label: 'Builds', value: String(workspace.builds.length), note: 'Available build records', icon: Activity }, { label: 'Success rate', value: `${workspace.builds.length ? Math.round(successes / workspace.builds.length * 100) : 0}%`, note: 'Across current history', icon: ShieldCheck }, { label: 'Running now', value: String(workspace.builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length), note: 'Refreshes automatically', icon: Clock3 }]} /><section className="workspace-panel"><div className="workspace-panel-heading"><div><h2>All builds <span className="section-count">{workspace.builds.length}</span></h2><p>Select a build to follow every GitHub Actions job and step here.</p></div></div>{workspace.builds.length > 0 ? <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>PROJECT / BRANCH</th><th>PLATFORM / OUTPUT</th><th>STATUS</th><th>DURATION</th><th>STARTED</th><th /></tr></thead><tbody>{workspace.builds.map((build) => <tr key={build.id}><td><strong>{build.app}</strong><small><GitBranch size={12} />{build.branch} <GitCommitHorizontal size={12} />{build.commit}</small></td><td>{buildTargetLabel(build)}</td><td><State value={build.status} /></td><td>{build.duration}</td><td>{build.time}</td><td><button className="text-button" onClick={() => onOpenBuild(build.id)}>View steps <ArrowRight size={13} /></button></td></tr>)}</tbody></table></div> : <EmptyState icon={Activity} title="No builds yet" detail="Connect a project, then dispatch its first iOS or Android build." action="Start a build" onAction={() => onNavigate('New build')} />}</section></>
+  return <><PageHeader eyebrow="WORKSPACE / BUILDS" title="Build history" description="SmartBuilder dispatches GitHub Actions and keeps this status in sync." action="Start a build" onAction={() => onNavigate('New build')} /><SummaryTiles items={[{ label: 'Builds', value: String(workspace.builds.length), note: 'Available build records', icon: Activity }, { label: 'Success rate', value: `${workspace.builds.length ? Math.round(successes / workspace.builds.length * 100) : 0}%`, note: 'Across current history', icon: ShieldCheck }, { label: 'Running now', value: String(workspace.builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length), note: 'Refreshes automatically', icon: Clock3 }]} /><section className="workspace-panel"><div className="workspace-panel-heading"><div><h2>All builds <span className="section-count">{workspace.builds.length}</span></h2><p>Select a build to follow every GitHub Actions job and step here.</p></div></div>{workspace.builds.length > 0 ? <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>PROJECT / BRANCH</th><th>PLATFORM / OUTPUT</th><th>STATUS</th><th>DURATION</th><th>STARTED</th><th /></tr></thead><tbody>{workspace.builds.map((build) => <tr key={build.id}><td><strong>{build.app}</strong><small><GitBranch size={12} />{build.branch} <GitCommitHorizontal size={12} />{build.commit}</small></td><td>{buildTargetLabel(build)}</td><td><State value={build.status} /></td><td>{build.duration}</td><td>{build.time}</td><td className="build-row-actions"><button className="text-button" onClick={() => onOpenBuild(build.id)}>View steps <ArrowRight size={13} /></button><DeleteBuildAction build={build} onWorkspaceChange={onWorkspaceChange} onNavigate={onNavigate} onNotice={onNotice} /></td></tr>)}</tbody></table></div> : <EmptyState icon={Activity} title="No builds yet" detail="Connect a project, then dispatch its first iOS or Android build." action="Start a build" onAction={() => onNavigate('New build')} />}</section></>
 }
 
 function elapsedTime(start?: string, end?: string) {
@@ -661,6 +712,7 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
           {build?.status === 'Succeeded' && <button className="primary-button" onClick={() => onNavigate('Artifacts')}><FileArchive size={14} />View artifact</button>}
           {build?.status === 'Failed' && <button className="primary-button" onClick={retryBuild} disabled={retrying}>{retrying ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}{retrying ? 'Retrying…' : 'Retry build'}</button>}
           {(build?.status === 'Queued' || build?.status === 'Running') && <button className="secondary-button build-cancel-button" onClick={cancelBuild} disabled={canceling}>{canceling ? <LoaderCircle className="auth-spinner" size={14} /> : <XCircle size={14} />}{canceling ? 'Canceling…' : 'Cancel build'}</button>}
+          {build && <DeleteBuildAction build={build} onWorkspaceChange={onWorkspaceChange} onNavigate={onNavigate} onNotice={onNotice} />}
           <button className="secondary-button" onClick={() => load(true)} disabled={refreshing}>{refreshing ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}Refresh</button>
           {build?.workflow_url && <a className="secondary-button" href={build.workflow_url} target="_blank" rel="noreferrer">Open GitHub <ExternalLink size={13} /></a>}
         </div>
