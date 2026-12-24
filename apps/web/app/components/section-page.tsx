@@ -6,7 +6,7 @@ import {
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
-import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, normalizeWorkspace, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
+import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, normalizePreviewSessionLogs, normalizeWorkspace, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
@@ -875,6 +875,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const [logsError, setLogsError] = useState('')
   const [viewerReloadKey, setViewerReloadKey] = useState(0)
   const [viewerLoading, setViewerLoading] = useState(false)
+  const safeSessionLogs = normalizePreviewSessionLogs(sessionLogs)
   const pageWasVisible = useRef(isPageVisible)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
@@ -977,7 +978,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     if (!activePreview?.id || !sessionActive) return
     try {
       const result = await backend.previewSessionLogs(activePreview.id)
-      setSessionLogs(result.logs)
+      setSessionLogs(normalizePreviewSessionLogs(result.logs))
       setLogsError('')
     } catch (requestError) {
       setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
@@ -1175,8 +1176,8 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
           <section className="preview-log-panel" aria-label={`${platformLabel} device logs`}>
             <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>Simulator, {packageLabel} installation, app launch, and recent {platformLabel} output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live · refreshes every 5s</span>}</div>
             <div className="preview-log-grid">
-              <div className="preview-process-log" aria-live="polite"><div className="preview-log-column-heading"><strong>Installation process</strong><span>{sessionLogs.events.length} events</span></div><div className="preview-log-scroll">{sessionLogs.events.length > 0 ? sessionLogs.events.map((entry, index) => <div className={`preview-process-event preview-process-event-${entry.level}`} key={`${entry.timestamp}-${entry.source}-${index}`}><time>{new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><span>{entry.source}</span><p>{entry.message}</p></div>) : <div className="preview-log-empty"><Clock3 size={15} /><span>{sessionActive ? 'Waiting for the first emulator event…' : 'Start the device to see its boot and installation process.'}</span></div>}</div></div>
-              <div className="preview-device-log"><div className="preview-log-column-heading"><strong>{previewPlatform === 'ios' ? 'iOS system log' : 'Android logcat'}</strong><span>Latest {sessionLogs.device.length} lines</span></div><div className="preview-log-terminal">{sessionLogs.device.length > 0 ? sessionLogs.device.map((line, index) => <code key={`${index}-${line.slice(0, 32)}`}>{line}</code>) : <div className="preview-log-empty"><Terminal size={15} /><span>{sessionLogs.device_error || (sessionActive ? `Waiting for ${platformLabel} log output…` : `${platformLabel} output will appear here after the device starts.`)}</span></div>}</div></div>
+              <div className="preview-process-log" aria-live="polite"><div className="preview-log-column-heading"><strong>Installation process</strong><span>{safeSessionLogs.events.length} events</span></div><div className="preview-log-scroll">{safeSessionLogs.events.length > 0 ? safeSessionLogs.events.map((entry, index) => <div className={`preview-process-event preview-process-event-${entry.level}`} key={`${entry.timestamp}-${entry.source}-${index}`}><time>{new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><span>{entry.source}</span><p>{entry.message}</p></div>) : <div className="preview-log-empty"><Clock3 size={15} /><span>{sessionActive ? 'Waiting for the first emulator event…' : 'Start the device to see its boot and installation process.'}</span></div>}</div></div>
+              <div className="preview-device-log"><div className="preview-log-column-heading"><strong>{previewPlatform === 'ios' ? 'iOS system log' : 'Android logcat'}</strong><span>Latest {safeSessionLogs.device.length} lines</span></div><div className="preview-log-terminal">{safeSessionLogs.device.length > 0 ? safeSessionLogs.device.map((line, index) => <code key={`${index}-${line.slice(0, 32)}`}>{line}</code>) : <div className="preview-log-empty"><Terminal size={15} /><span>{safeSessionLogs.device_error || (sessionActive ? `Waiting for ${platformLabel} log output…` : `${platformLabel} output will appear here after the device starts.`)}</span></div>}</div></div>
             </div>
             {logsError && <div className="preview-log-warning"><AlertTriangle size={14} /><span>{logsError}</span></div>}
           </section>

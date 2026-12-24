@@ -158,6 +158,14 @@ export type Preview = {
 }
 export type PreviewSessionEvent = { timestamp: string; level: string; source: string; message: string }
 export type PreviewSessionLogs = { events: PreviewSessionEvent[]; device: string[]; device_error?: string }
+
+export function normalizePreviewSessionLogs(logs: PreviewSessionLogs | null | undefined): PreviewSessionLogs {
+  return {
+    events: logs?.events ?? [],
+    device: logs?.device ?? [],
+    device_error: logs?.device_error,
+  }
+}
 export type Deployment = { id: string; build_id?: string; project: string; target: string; version: string; status: string; date: string }
 export type Member = { id: string; name: string; email: string; role: string }
 export type Settings = {
