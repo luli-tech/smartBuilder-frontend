@@ -962,6 +962,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     try {
       const result = await backend.previewSession(activePreview.id)
       onWorkspaceChange(normalizeWorkspace(result.workspace))
+      // A brief backend/emulator gateway error should not remain on screen after
+      // the live session has recovered and a later status poll succeeds.
+      setError('')
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : `Could not refresh the ${deviceLabel} status.`)
     }
