@@ -211,7 +211,10 @@ export function normalizeWorkspace(workspace: Workspace | null | undefined): Wor
     projects: source.projects ?? [],
     builds: source.builds ?? [],
     workflows: source.workflows ?? [],
-    artifacts: source.artifacts ?? [],
+    artifacts: (source.artifacts ?? []).map((artifact) => ({
+      ...artifact,
+      downloads: artifact.downloads ?? [],
+    })),
     previews: (source.previews ?? []).map((preview) => ({
       ...preview,
       screenshots: preview.screenshots ?? [],
