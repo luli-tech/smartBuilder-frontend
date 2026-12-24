@@ -619,6 +619,40 @@
   min-height: 520px;
 }
 
+.preview-runtime-error {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-height: 260px;
+  padding: 34px 24px;
+  text-align: center;
+}
+
+.preview-runtime-error .simple-page-icon {
+  color: var(--amber);
+}
+
+.preview-runtime-error h2,
+.preview-runtime-error p {
+  margin: 0;
+}
+
+.preview-runtime-error h2 {
+  font-size: 16px;
+}
+
+.preview-runtime-error p {
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preview-runtime-error-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .preview-device-fallback {
   display: grid;
   justify-items: center;

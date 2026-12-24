@@ -1,12 +1,12 @@
 'use client'
 
-import { FormEvent, Fragment, memo, type ReactNode, useEffect, useRef, useState } from 'react'
+import { Component, FormEvent, Fragment, memo, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
-import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
+import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, normalizeWorkspace, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
@@ -57,8 +57,8 @@ function liveDeviceURL(src: string, reloadKey?: number) {
   }
 }
 
-const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src, reloadKey, onLoad }: { title: string; src: string; reloadKey: number; onLoad: () => void }) {
-  return <iframe key={reloadKey} title={title} src={liveDeviceURL(src, reloadKey)} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen onLoad={onLoad} />
+const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src, reloadKey, onLoad, onError }: { title: string; src: string; reloadKey: number; onLoad: () => void; onError: () => void }) {
+  return <iframe key={reloadKey} title={title} src={liveDeviceURL(src, reloadKey)} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen onLoad={onLoad} onError={onError} />
 })
 
 const defaultToolchain: Toolchain = {
@@ -855,8 +855,9 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
 }
 
 function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin, isPageVisible = true }: Props) {
-  const artifacts = workspace.artifacts ?? []
-  const previews = (workspace.previews ?? []).map((preview) => ({ ...preview, screenshots: preview.screenshots ?? [] }))
+  const normalizedWorkspace = normalizeWorkspace(workspace)
+  const artifacts = normalizedWorkspace.artifacts
+  const previews = normalizedWorkspace.previews
   const runnableArtifacts = artifacts.filter((artifact) => artifact.status === 'Ready' && (artifact.kind === 'APK' || artifact.kind === 'iOS Simulator'))
   const [selectedArtifactID, setSelectedArtifactID] = useState(runnableArtifacts[0]?.id ?? '')
   const [selectedPreviewID, setSelectedPreviewID] = useState(previews[0]?.id ?? '')
@@ -885,7 +886,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const deviceLabel = previewPlatform === 'ios' ? 'iPhone Simulator' : 'Android device'
   const slotOwnerPreview = previews.find((preview) => preview.platform === previewPlatform && Boolean(preview.session_id && preview.embed_url))
   const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
-  const previewStatus = activePreview?.status.toLowerCase() ?? ''
+  const previewStatus = (activePreview?.status ?? '').toLowerCase()
   const previewError = error || activePreview?.error || ''
   const hostUnavailable = previewPlatform === 'android' && /session does not exist|preview host|codespace|emulator returned (404|502|503|504)|could not reach (the )?emulator|connection refused/i.test(previewError)
   const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
@@ -959,7 +960,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     if (!activePreview?.id || !sessionActive) return
     try {
       const result = await backend.previewSession(activePreview.id)
-      onWorkspaceChange(result.workspace)
+      onWorkspaceChange(normalizeWorkspace(result.workspace))
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : `Could not refresh the ${deviceLabel} status.`)
     }
@@ -1020,8 +1021,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setProvisioning(true); setError('')
     try {
       const result = await backend.createPreview(selectedArtifactID)
-      onWorkspaceChange(result.workspace)
-      const created = result.workspace.previews?.find((preview) => preview.artifact_id === selectedArtifactID)
+      const nextWorkspace = normalizeWorkspace(result.workspace)
+      onWorkspaceChange(nextWorkspace)
+      const created = nextWorkspace.previews.find((preview) => preview.artifact_id === selectedArtifactID)
       if (created) setSelectedPreviewID(created.id)
       const createdPlatform = created?.platform === 'ios' ? 'iOS' : 'Android'
       onNotice(`${createdPlatform} preview created. Start its device when you are ready to test.`)
@@ -1039,7 +1041,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setStarting(true); setError('')
     try {
       const result = await backend.startPreviewSession(activePreview.id)
-      onWorkspaceChange(result.workspace)
+      onWorkspaceChange(normalizeWorkspace(result.workspace))
       setStarting(false)
       onNotice(`${platformLabel} is booting. SmartBuilder will wait until the device is ready before downloading and installing the ${packageLabel}. You can safely refresh this page.`)
     } catch (requestError) {
@@ -1052,7 +1054,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setStopping(true); setError('')
     try {
       const result = await backend.stopPreviewSession(activePreview.id)
-      onWorkspaceChange(result.workspace)
+      onWorkspaceChange(normalizeWorkspace(result.workspace))
       onNotice(`${deviceLabel} stopped. Your saved screenshots remain available.`)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : `Could not stop the ${deviceLabel}.`)
@@ -1070,8 +1072,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setDeletingPreviewID(previewID); setError(''); setDeleteError('')
     try {
       const result = await backend.deletePreview(previewID)
-      onWorkspaceChange(result.workspace)
-      const remaining = result.workspace.previews ?? []
+      const nextWorkspace = normalizeWorkspace(result.workspace)
+      onWorkspaceChange(nextWorkspace)
+      const remaining = nextWorkspace.previews
       setSelectedPreviewID(remaining[0]?.id ?? '')
       setPreviewPendingDelete(null)
       onNotice('Preview removed. Its emulator session and saved screenshots were cleaned up.')
@@ -1085,9 +1088,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setStarting(true); setError(''); setLogsError('')
     try {
       const stopped = await backend.stopPreviewSession(activePreview.id)
-      onWorkspaceChange(stopped.workspace)
+      onWorkspaceChange(normalizeWorkspace(stopped.workspace))
       const started = await backend.startPreviewSession(activePreview.id)
-      onWorkspaceChange(started.workspace)
+      onWorkspaceChange(normalizeWorkspace(started.workspace))
       onNotice(`A fresh ${deviceLabel} is booting. SmartBuilder will wait for ${platformLabel} before downloading and installing the ${packageLabel}, even if you refresh this page.`)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : `Could not restart the ${deviceLabel}.`)
@@ -1104,8 +1107,9 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
       const result = await backend.capturePreviewScreenshot(activePreview.id, {
         name: screenshotName.trim() || `Screen ${activePreview.screenshots.length + 1}`,
       })
-      onWorkspaceChange(result.workspace)
-      const nextNumber = (result.workspace.previews?.find((preview) => preview.id === activePreview.id)?.screenshots.length ?? activePreview.screenshots.length) + 1
+      const nextWorkspace = normalizeWorkspace(result.workspace)
+      onWorkspaceChange(nextWorkspace)
+      const nextNumber = (nextWorkspace.previews.find((preview) => preview.id === activePreview.id)?.screenshots.length ?? activePreview.screenshots.length) + 1
       setScreenshotName(`Screen ${nextNumber}`)
       onNotice('Screenshot saved to this preview.')
     } catch (requestError) {
@@ -1130,7 +1134,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
           <div className="workspace-panel-heading"><div><h2>Preview builds</h2><p>Create one reusable preview for each package.</p></div></div>
           {runnableArtifacts.length > 0 && <div className="preview-create-form"><label>Runnable artifact<select value={selectedArtifactID} onChange={(event) => setSelectedArtifactID(event.target.value)}>{runnableArtifacts.map((artifact) => <option value={artifact.id} key={artifact.id}>{artifact.name} · {artifact.kind}</option>)}</select></label><button className="primary-button" type="button" onClick={createPreview} disabled={provisioning || !selectedArtifactID}>{provisioning ? <LoaderCircle className="auth-spinner" size={15} /> : <Plus size={15} />}{provisioning ? 'Preparing…' : 'Create preview'}</button></div>}
           <div className="preview-list">{previews.map((preview) => {
-            const failed = preview.status.toLowerCase() === 'failed'
+            const failed = (preview.status ?? '').toLowerCase() === 'failed'
             const canDelete = failed || !(preview.session_id && preview.embed_url)
             return <div className={`preview-list-item ${activePreview?.id === preview.id ? 'preview-list-item-active' : ''} ${failed ? 'preview-list-item-failed' : ''}`} key={preview.id}>
               <button type="button" className="preview-list-select" onClick={() => setSelectedPreviewID(preview.id)} title={preview.error || undefined}>
@@ -1161,7 +1165,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                 </div>
               </div>
               <div className="preview-device-viewport">
-                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} onLoad={() => setViewerLoading(false)} />
+                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} onLoad={() => setViewerLoading(false)} onError={() => { setViewerLoading(false); setError(`Could not connect to the live ${deviceLabel} display. Reconnect the display or restart the device.`) }} />
                 {viewerLoading && <div className="preview-device-reconnecting" role="status"><LoaderCircle className="auth-spinner" size={18} /><span>Reconnecting to the running {deviceLabel}…</span></div>}
               </div>
             </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
@@ -1523,6 +1527,33 @@ function Informational({ active, onNavigate }: Props) {
   return <><PageHeader eyebrow="SMARTBUILDER" title={title} description={detail} /><section className="workspace-panel simple-intro-panel"><div className="simple-page-icon">{status ? <ShieldCheck size={20} /> : <CircleHelp size={20} />}</div><h2>{status ? 'Everything is running smoothly' : title}</h2><p>{detail}</p><button className="text-button" onClick={() => onNavigate('Overview')}>Back to overview <ArrowRight size={14} /></button></section></>
 }
 
+class PreviewStudioErrorBoundary extends Component<{ children: ReactNode; onNavigate: (label: string) => void }, { hasError: boolean }> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('Preview Studio failed to render', error)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <section className="workspace-panel preview-runtime-error" role="alert">
+        <div className="simple-page-icon"><AlertTriangle size={20} /></div>
+        <h2>Preview temporarily unavailable</h2>
+        <p>The emulator returned an incomplete response. Your builds and saved screenshots are safe.</p>
+        <div className="preview-runtime-error-actions">
+          <button type="button" className="primary-button" onClick={() => window.location.reload()}>Reload preview</button>
+          <button type="button" className="secondary-button" onClick={() => this.props.onNavigate('Artifacts')}>Open artifacts</button>
+        </div>
+      </section>
+    }
+    return this.props.children
+  }
+}
+
 export function SectionPage(props: Props) {
   if (props.active === 'Projects') return <Projects {...props} />
   if (props.active === 'Builds') return <Builds {...props} />
@@ -1530,7 +1561,7 @@ export function SectionPage(props: Props) {
   if (props.active === 'Project details') return <ProjectDetailsView {...props} />
   if (props.active === 'Workflows') return <Workflows {...props} />
   if (props.active === 'Artifacts') return <Artifacts {...props} />
-  if (props.active === 'Previews') return <PreviewStudio {...props} />
+  if (props.active === 'Previews') return <PreviewStudioErrorBoundary onNavigate={props.onNavigate}><PreviewStudio {...props} /></PreviewStudioErrorBoundary>
   if (props.active === 'Deployments') return <Deployments {...props} />
   if (props.active === 'Docs') return <DocumentationPage {...props} />
   if (['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(props.active)) return <SettingsPage {...props} />
