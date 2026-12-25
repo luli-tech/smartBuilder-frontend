@@ -117,6 +117,15 @@ export function AuthPanel({ mode, token }: AuthPanelProps) {
               {!pending && <ArrowRight size={15} />}
             </button>
           </form>
+          {(mode === 'sign-in' || mode === 'sign-up') && (
+            <a
+              className="secondary-button"
+              href="/api/v1/auth/google/start"
+              style={{ width: '100%', justifyContent: 'center', marginTop: '10px', textDecoration: 'none' }}
+            >
+              <span>Continue with Google</span>
+            </a>
+          )}
           {mode === 'sign-in' && <p className="auth-switch-copy">New to SmartBuilder? <Link href="/sign-up">Create an account <ArrowRight size={13} /></Link></p>}
           {mode === 'sign-up' && <><div className="auth-recovery-note"><span className="auth-note-mark"><ShieldCheck size={15} /></span><p>Email verification and password recovery are unavailable until an email sender is configured. Accounts can still be created without email ownership verification.</p></div><p className="auth-terms">By creating an account, you agree to the terms of service and privacy policy.</p></>}
           {(mode === 'forgot-password' || mode === 'reset-password') && <p className="auth-switch-copy">Remembered your password? <Link href="/sign-in">Sign in <ArrowRight size={13} /></Link></p>}
