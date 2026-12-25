@@ -568,8 +568,8 @@
 .preview-device-viewport {
   position: relative;
   width: 100%;
-  min-height: 360px;
-  aspect-ratio: 16 / 9;
+  min-height: 560px;
+  height: clamp(560px, 74vh, 860px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--border, #303941) 86%, white 4%);
   border-radius: 14px;
