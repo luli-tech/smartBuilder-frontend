@@ -727,36 +727,64 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
             </div>
             <div className="build-job-summary"><span><GitBranch size={13} />Execution flow</span><State value={jobState(job)} /></div>
           </header>
-          <div className="build-flow-canvas">
-            <div className="build-flow-scroll">
-              <div className="build-flow-track">
-                {flowStepRows(job.steps).length === 0 && <div className="build-flow-empty"><Clock3 size={17} /><span>Waiting for the first workflow step to start…</span></div>}
-                {flowStepRows(job.steps).map((row, rowIndex, rows) => {
-                  const reverse = rowIndex % 2 === 1
-                  const finalStep = row[row.length - 1]
-                  return <div className={`build-flow-row ${reverse ? 'build-flow-row-reverse' : 'build-flow-row-forward'}`} key={`${job.id}-row-${rowIndex}`}>
-                    {row.map((step, index) => {
-                      const key = `${job.id}-${step.number}`
-                      const isExpanded = expandedStep === key
-                      const status = step.status === 'in_progress' ? 'Running now' : step.conclusion ?? 'Waiting'
-                      return <Fragment key={key}>
-                        <button type="button" className={`build-flow-node ${stepClass(step)} ${isExpanded ? 'node-expanded' : ''}`} onClick={() => toggleStepLogs(job.id, step)} aria-expanded={isExpanded} aria-controls={`step-log-${key}`}>
-                          <span className="build-flow-node-head">
-                            <span className="build-flow-node-icon"><StepIcon step={step} /></span>
-                            <span className="build-flow-node-index">STEP {String(step.number).padStart(2, '0')}</span>
-                            {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                          </span>
-                          <span className="build-flow-node-copy"><strong>{step.name}</strong><small>GitHub Actions task</small></span>
-                          <span className="build-flow-node-foot"><span>{status}</span><time>{elapsedTime(step.started_at, step.completed_at)}</time></span>
-                        </button>
-                        {index < row.length - 1 && <span className={`build-flow-connector ${stepClass(step)}`} aria-hidden="true"><i /><ChevronRight size={14} /></span>}
-                      </Fragment>
+          <div className="build-flow-canvas build-star-canvas">
+            {visibleFlowSteps(job.steps).length === 0 ? <div className="build-flow-empty"><Clock3 size={17} /><span>Waiting for the first workflow step to start…</span></div> : (() => {
+              const steps = visibleFlowSteps(job.steps)
+              const count = steps.length
+              const radiusX = count <= 4 ? 32 : count <= 8 ? 37 : 40
+              const radiusY = count <= 4 ? 31 : count <= 8 ? 35 : 38
+              const coords = steps.map((_, index) => {
+                const angle = (index / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2
+                return { x: 50 + Math.cos(angle) * radiusX, y: 50 + Math.sin(angle) * radiusY }
+              })
+              const jobStatusClass = job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'
+              return <div className="build-star-stage">
+                <div className="build-star-scene">
+                  <svg className="build-star-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {coords.map((pt, index) => {
+                      const next = coords[(index + 1) % count]
+                      const step = steps[index]
+                      return <g key={`${job.id}-ray-${step.number}`}>
+                        <line className={`build-star-ray ${stepClass(step)}`} x1="50" y1="50" x2={pt.x} y2={pt.y} />
+                        {count > 2 && <line className={`build-star-constellation ${stepClass(step)}`} x1={pt.x} y1={pt.y} x2={next.x} y2={next.y} />}
+                      </g>
                     })}
-                    {rowIndex < rows.length - 1 && finalStep && <span className={`build-flow-row-connector ${stepClass(finalStep)}`} aria-hidden="true"><i /><ChevronDown size={14} /></span>}
+                  </svg>
+                  <div className={`build-star-core ${jobStatusClass}`} aria-hidden="true">
+                    <span className="build-star-ring build-star-ring-outer" />
+                    <span className="build-star-ring build-star-ring-inner" />
+                    <span className="build-star-core-body">
+                      <JobStatusIcon job={job} />
+                      <strong>{job.name}</strong>
+                      <small>{count} steps · {elapsedTime(job.started_at, job.completed_at)}</small>
+                    </span>
                   </div>
-                })}
+                  {steps.map((step, index) => {
+                    const key = `${job.id}-${step.number}`
+                    const isExpanded = expandedStep === key
+                    const status = step.status === 'in_progress' ? 'Running now' : step.conclusion ?? 'Waiting'
+                    const pt = coords[index]
+                    return <button
+                      key={key}
+                      type="button"
+                      className={`build-flow-node build-star-node ${stepClass(step)} ${isExpanded ? 'node-expanded' : ''}`}
+                      style={{ left: `${pt.x}%`, top: `${pt.y}%`, ['--star-delay' as string]: `${index * 0.18}s` }}
+                      onClick={() => toggleStepLogs(job.id, step)}
+                      aria-expanded={isExpanded}
+                      aria-controls={`step-log-${key}`}
+                    >
+                      <span className="build-flow-node-head">
+                        <span className="build-flow-node-icon"><StepIcon step={step} /></span>
+                        <span className="build-flow-node-index">STEP {String(step.number).padStart(2, '0')}</span>
+                        {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </span>
+                      <span className="build-flow-node-copy"><strong>{step.name}</strong></span>
+                      <span className="build-flow-node-foot"><span>{status}</span><time>{elapsedTime(step.started_at, step.completed_at)}</time></span>
+                    </button>
+                  })}
+                </div>
               </div>
-            </div>
+            })()}
             <div className="build-flow-logs">
               {job.steps.map((step) => {
                 const key = `${job.id}-${step.number}`
