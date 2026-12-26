@@ -13,11 +13,12 @@ import './build-details.css'
 import './project-details.css'
 import './admin-dashboard.css'
 import './preview-page.css'
+import './light-theme.css'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, Check, ChevronDown,
   CircleHelp, Clock3, CloudOff, Command, Cpu, ExternalLink, GitBranch, GitCommitHorizontal,
-  Layers3, LayoutDashboard, LogOut, Menu, MonitorCog, MonitorPlay, MoreHorizontal, Plus, Search,
-  Building2, RefreshCw, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserCog, UserPlus, X, Zap,
+  Layers3, LayoutDashboard, LogOut, Menu, MonitorCog, MonitorPlay, Moon, MoreHorizontal, Plus, Search,
+  Building2, RefreshCw, Settings2, ShieldCheck, Smartphone, Sparkles, Sun, Terminal, UserCog, UserPlus, X, Zap,
 } from 'lucide-react'
 
 const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Previews', 'Deployments', 'Admin', 'Emulator operations', 'Settings', 'Profile', 'Members', 'Integrations', 'Code signing', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
@@ -158,6 +159,21 @@ export default function DashboardPage() {
   const [selectedProjectID, setSelectedProjectID] = useState<string | null>(null)
   const [visitedPages, setVisitedPages] = useState<string[]>(['Overview'])
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('smartbuilder_theme')
+    const next = saved === 'light' ? 'light' : 'dark'
+    setTheme(next)
+    document.documentElement.dataset.theme = next
+  }, [])
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    document.documentElement.dataset.theme = next
+    window.localStorage.setItem('smartbuilder_theme', next)
+  }
   const activeRef = useRef(active)
   const scrollPositionsRef = useRef<Record<string, number>>({})
   const shouldRestoreScrollRef = useRef(false)
@@ -289,7 +305,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div>
-          <div className="topbar-actions"><button type="button" className="search-trigger" onClick={() => { if (window.innerWidth <= 760) setMobileSearchOpen(true); else navigate('Builds') }} aria-label="Search builds"><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button><button className="primary-button topbar-create-btn" onClick={() => navigate('New build')}><Plus size={14} /><span>Create</span></button></div>
+          <div className="topbar-actions"><button type="button" className="search-trigger" onClick={() => { if (window.innerWidth <= 760) setMobileSearchOpen(true); else navigate('Builds') }} aria-label="Search builds"><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button type="button" className="icon-button theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button><button className="primary-button topbar-create-btn" onClick={() => navigate('New build')}><Plus size={14} /><span>Create</span></button></div>
         </>
       )}
     </header>

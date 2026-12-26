@@ -1,0 +1,509 @@
+/* ==========================================================================
+   SmartBuilder Light Theme — Light Brown (Warm Sand / Cream) & Deep Blue
+   Activated via <html data-theme="light">
+   ========================================================================== */
+
+html[data-theme='light'] {
+  --background: #f3ece2;
+  --surface: #fbf7f1;
+  --surface-raised: #f0e6d8;
+  --surface-soft: #e7dac8;
+  --foreground: #0f223d;
+  --muted: #52627a;
+  --subtle: #708097;
+  --border: rgba(15, 34, 61, 0.14);
+  --border-soft: rgba(15, 34, 61, 0.09);
+  --accent: #b88456;
+  --accent-strong: #9b6b40;
+  --green: #0f766e;
+  --red: #b91c1c;
+  --amber: #b45309;
+  --blue: #1d4ed8;
+  --violet: #5b21b6;
+
+  --shell-bg: #0e1e36;
+  --canvas-bg: #f6f0e8;
+  --bento-bg: #fdfaf6;
+  --bento-bg-hover: #f4ece1;
+  --bento-border: rgba(15, 34, 61, 0.11);
+  --bento-border-hover: rgba(15, 34, 61, 0.22);
+  color-scheme: light;
+}
+
+html[data-theme='light'],
+html[data-theme='light'] body {
+  background: var(--shell-bg) !important;
+  color: var(--foreground);
+}
+
+/* Deep Blue Outer Shell (Sidebar & Topbar) */
+html[data-theme='light'] .app-shell,
+html[data-theme='light'] .main-area {
+  background: var(--shell-bg);
+}
+
+html[data-theme='light'] .sidebar {
+  background: linear-gradient(180deg, #102340 0%, #0b192e 100%);
+  color: #f3ece2;
+}
+
+html[data-theme='light'] .brand-mark {
+  background: #c8976a;
+  color: #0e1e36;
+}
+
+html[data-theme='light'] .brand-name {
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .brand-name span {
+  color: #d8c2ab;
+}
+
+html[data-theme='light'] .workspace-switch {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(216, 194, 171, 0.22);
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .workspace-switch:hover,
+html[data-theme='light'] .workspace-switch-open {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(216, 194, 171, 0.35);
+}
+
+html[data-theme='light'] .workspace-avatar {
+  background: #c8976a;
+  color: #0e1e36;
+}
+
+html[data-theme='light'] .workspace-label small,
+html[data-theme='light'] .profile-row small {
+  color: #b7c4d6;
+}
+
+html[data-theme='light'] .nav-heading {
+  color: #8fa3bf;
+}
+
+html[data-theme='light'] .nav-item {
+  color: #cad5e3;
+}
+
+html[data-theme='light'] .nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .nav-active {
+  background: rgba(200, 151, 106, 0.2) !important;
+  border-color: rgba(200, 151, 106, 0.35) !important;
+  color: #fdfaf6 !important;
+}
+
+html[data-theme='light'] .nav-active > svg {
+  color: #e2b88f;
+}
+
+html[data-theme='light'] .nav-count {
+  color: #d8c2ab;
+}
+
+html[data-theme='light'] .usage-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(216, 194, 171, 0.2);
+}
+
+html[data-theme='light'] .usage-heading,
+html[data-theme='light'] .usage-card p {
+  color: #f3ece2;
+}
+
+html[data-theme='light'] .usage-heading span:last-child,
+html[data-theme='light'] .usage-card > button {
+  color: #e2b88f;
+}
+
+html[data-theme='light'] .usage-track {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme='light'] .usage-value {
+  background: #c8976a;
+}
+
+html[data-theme='light'] .profile-row {
+  border-top-color: rgba(216, 194, 171, 0.18);
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .profile-avatar {
+  background: #c8976a;
+  color: #0e1e36;
+}
+
+html[data-theme='light'] .topbar {
+  background: var(--shell-bg);
+}
+
+html[data-theme='light'] .breadcrumb-muted {
+  color: #9cb0ca;
+}
+
+html[data-theme='light'] .breadcrumb-divider {
+  color: #5d7391;
+}
+
+html[data-theme='light'] .breadcrumb-current {
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .topbar .icon-button,
+html[data-theme='light'] .topbar .help-button {
+  color: #cad5e3;
+}
+
+html[data-theme='light'] .topbar .icon-button:hover,
+html[data-theme='light'] .topbar .help-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .topbar .search-trigger {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(216, 194, 171, 0.22);
+  color: #cad5e3;
+}
+
+html[data-theme='light'] .topbar .search-trigger kbd {
+  border-color: rgba(216, 194, 171, 0.28);
+  color: #e2b88f;
+}
+
+html[data-theme='light'] .topbar-mobile-search {
+  background: #142847;
+  border-color: rgba(216, 194, 171, 0.3);
+  color: #cad5e3;
+}
+
+html[data-theme='light'] .topbar-mobile-search input {
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .topbar-separator {
+  background: rgba(216, 194, 171, 0.22);
+}
+
+/* Warm Light Brown / Cream Floating Canvas */
+html[data-theme='light'] .app-shell .content-wrap {
+  background: radial-gradient(ellipse at 50% 0%, #fcf8f2 0%, #f4ece1 55%, #ebe0d1 100%);
+  border-color: rgba(216, 194, 171, 0.32);
+  color: var(--foreground);
+}
+
+/* Bento Cards & Panels */
+html[data-theme='light'] .app-shell .workspace-panel,
+html[data-theme='light'] .app-shell .workspace-summary-grid,
+html[data-theme='light'] .app-shell .ov-bento-hero,
+html[data-theme='light'] .app-shell .ov-bento-launch,
+html[data-theme='light'] .app-shell .ov-project-card,
+html[data-theme='light'] .app-shell .ov-builds-card,
+html[data-theme='light'] .app-shell .bd-meta-grid,
+html[data-theme='light'] .app-shell .bd-waiting-card,
+html[data-theme='light'] .app-shell .build-job,
+html[data-theme='light'] .app-shell .docs-hero,
+html[data-theme='light'] .app-shell .release-config-card,
+html[data-theme='light'] .app-shell .project-delete-modal,
+html[data-theme='light'] .app-shell .simple-intro-panel,
+html[data-theme='light'] .app-shell .simple-side-panel,
+html[data-theme='light'] .app-shell .admin-panel,
+html[data-theme='light'] .app-shell .preview-stage-panel,
+html[data-theme='light'] .app-shell .preview-log-panel,
+html[data-theme='light'] .app-shell .stg-nav {
+  background: linear-gradient(180deg, #fffdf9 0%, #f5ede2 100%);
+  border-color: rgba(15, 34, 61, 0.12);
+  box-shadow: 0 2px 10px rgba(15, 34, 61, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme='light'] .app-shell .ov-project-card:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #efe4d5 100%);
+  border-color: rgba(15, 34, 61, 0.24);
+}
+
+html[data-theme='light'] .app-shell .workspace-panel-heading,
+html[data-theme='light'] .app-shell .ov-builds-toolbar,
+html[data-theme='light'] .app-shell .build-job > header,
+html[data-theme='light'] .app-shell .build-details-toolbar {
+  background: linear-gradient(180deg, rgba(184, 132, 86, 0.1) 0%, rgba(184, 132, 86, 0.03) 100%);
+  border-bottom-color: rgba(15, 34, 61, 0.09);
+}
+
+html[data-theme='light'] .app-shell .docs-mini-card,
+html[data-theme='light'] .app-shell .help-card,
+html[data-theme='light'] .app-shell .project-platform-setup,
+html[data-theme='light'] .app-shell .docs-code-grid > div,
+html[data-theme='light'] .app-shell .stg-subcard,
+html[data-theme='light'] .app-shell .stg-integration-card,
+html[data-theme='light'] .app-shell .stg-profile-card,
+html[data-theme='light'] .app-shell .stg-usage-box,
+html[data-theme='light'] .app-shell .stg-kv-grid,
+html[data-theme='light'] .app-shell .stg-list,
+html[data-theme='light'] .app-shell .stg-toggle-list {
+  background: #fbf6ef;
+  border-color: rgba(15, 34, 61, 0.1);
+  box-shadow: none;
+}
+
+html[data-theme='light'] .app-shell .ov-bento-launch-bar,
+html[data-theme='light'] .app-shell .ov-search,
+html[data-theme='light'] .app-shell .release-tabs {
+  background: #efe5d7;
+  border-color: rgba(15, 34, 61, 0.12);
+}
+
+html[data-theme='light'] .app-shell .release-tab,
+html[data-theme='light'] .app-shell .ov-filter-tab,
+html[data-theme='light'] .app-shell .stg-nav-item {
+  color: #475569;
+}
+
+html[data-theme='light'] .app-shell .release-tab.is-active,
+html[data-theme='light'] .app-shell .ov-filter-tab.is-active,
+html[data-theme='light'] .app-shell .stg-nav-item.is-active {
+  background: #132a4a;
+  border-color: #132a4a;
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .app-shell .stg-nav-item.is-active svg,
+html[data-theme='light'] .app-shell .release-tab.is-active svg {
+  color: #e2b88f;
+}
+
+/* Crisp Deep Blue Primary Buttons & Warm Sand Secondary Buttons */
+html[data-theme='light'] .primary-button {
+  background: #132a4a;
+  border-color: #132a4a;
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .primary-button:hover:not(:disabled) {
+  background: #1c3b66;
+  border-color: #1c3b66;
+}
+
+html[data-theme='light'] .secondary-button {
+  background: #fffdf9;
+  border-color: rgba(15, 34, 61, 0.18);
+  color: #132a4a;
+}
+
+html[data-theme='light'] .secondary-button:hover:not(:disabled) {
+  background: #efe5d7;
+  border-color: rgba(15, 34, 61, 0.28);
+}
+
+html[data-theme='light'] .topbar .topbar-create-btn {
+  background: #c8976a;
+  border-color: #c8976a;
+  color: #0e1e36;
+}
+
+html[data-theme='light'] .topbar .topbar-create-btn:hover {
+  background: #d5a980;
+  border-color: #d5a980;
+}
+
+/* Typography Hierarchy */
+html[data-theme='light'] .content-wrap h1,
+html[data-theme='light'] .content-wrap h2,
+html[data-theme='light'] .content-wrap h3,
+html[data-theme='light'] .content-wrap strong,
+html[data-theme='light'] .ov-stat-value,
+html[data-theme='light'] .workspace-summary > strong,
+html[data-theme='light'] .bd-title-group h1,
+html[data-theme='light'] .bd-meta-item dd,
+html[data-theme='light'] .project-config-panel dd,
+html[data-theme='light'] .build-table-project strong {
+  color: #0f223d;
+}
+
+html[data-theme='light'] .content-wrap p,
+html[data-theme='light'] .content-wrap small,
+html[data-theme='light'] .ov-stat-label,
+html[data-theme='light'] .ov-project-repo,
+html[data-theme='light'] .ov-project-foot,
+html[data-theme='light'] .ov-target-cell,
+html[data-theme='light'] .ov-muted,
+html[data-theme='light'] .bd-back,
+html[data-theme='light'] .stg-list-copy span,
+html[data-theme='light'] .stg-toggle-row span {
+  color: #4f5f76;
+}
+
+html[data-theme='light'] .content-wrap code,
+html[data-theme='light'] .project-setup-list code,
+html[data-theme='light'] .stg-kv > code,
+html[data-theme='light'] .docs-content code {
+  background: #ebe0d1;
+  border-color: rgba(15, 34, 61, 0.12);
+  color: #132a4a;
+}
+
+/* Tables & Borders */
+html[data-theme='light'] .app-shell .workspace-table th,
+html[data-theme='light'] .app-shell .ov-table thead th {
+  background: rgba(15, 34, 61, 0.055);
+  color: #475569;
+  border-bottom-color: rgba(15, 34, 61, 0.1);
+}
+
+html[data-theme='light'] .app-shell .workspace-table td,
+html[data-theme='light'] .app-shell .ov-table tbody td {
+  color: #1e293b;
+  border-bottom-color: rgba(15, 34, 61, 0.07);
+}
+
+html[data-theme='light'] .app-shell .ov-table-row:hover,
+html[data-theme='light'] .app-shell .workspace-table tbody tr:hover,
+html[data-theme='light'] .app-shell .workspace-project-row:hover,
+html[data-theme='light'] .app-shell .workspace-workflow-row:hover {
+  background: rgba(184, 132, 86, 0.08);
+}
+
+html[data-theme='light'] .ov-count {
+  background: rgba(19, 42, 74, 0.08);
+  border-color: rgba(19, 42, 74, 0.12);
+  color: #132a4a;
+}
+
+html[data-theme='light'] .ov-plan-pill,
+html[data-theme='light'] .stg-pill.is-accent {
+  background: rgba(184, 132, 86, 0.16);
+  border-color: rgba(184, 132, 86, 0.35);
+  color: #7c4f27;
+}
+
+/* Inputs & Form Controls */
+html[data-theme='light'] .settings-field,
+html[data-theme='light'] .build-mode-option strong {
+  color: #0f223d;
+}
+
+html[data-theme='light'] .settings-field input,
+html[data-theme='light'] .settings-field select,
+html[data-theme='light'] .ov-search input {
+  background: #ffffff;
+  border-color: rgba(15, 34, 61, 0.16);
+  color: #0f223d;
+}
+
+html[data-theme='light'] .settings-field input:focus,
+html[data-theme='light'] .settings-field select:focus {
+  border-color: #132a4a;
+  box-shadow: 0 0 0 3px rgba(19, 42, 74, 0.12);
+}
+
+html[data-theme='light'] .stg-save-bar,
+html[data-theme='light'] .settings-save-row {
+  background: rgba(184, 132, 86, 0.08);
+  border-top-color: rgba(15, 34, 61, 0.09);
+}
+
+html[data-theme='light'] .ov-add-project {
+  border-color: rgba(15, 34, 61, 0.22);
+  color: #334155;
+}
+
+html[data-theme='light'] .ov-add-project:hover {
+  border-color: #132a4a;
+  background: rgba(19, 42, 74, 0.04);
+  color: #0f223d;
+}
+
+html[data-theme='light'] .ov-add-icon {
+  background: #efe5d7;
+  border-color: rgba(15, 34, 61, 0.12);
+  color: #132a4a;
+}
+
+/* Status pills on light canvas */
+html[data-theme='light'] .status-succeeded,
+html[data-theme='light'] .ov-project-badge.is-ready,
+html[data-theme='light'] .stg-pill.is-green {
+  background: rgba(15, 118, 110, 0.11);
+  border-color: rgba(15, 118, 110, 0.28);
+  color: #0f766e;
+}
+
+html[data-theme='light'] .status-failed {
+  background: rgba(185, 28, 28, 0.09);
+  border-color: rgba(185, 28, 28, 0.25);
+  color: #b91c1c;
+}
+
+html[data-theme='light'] .status-running {
+  background: rgba(180, 83, 9, 0.1);
+  border-color: rgba(180, 83, 9, 0.28);
+  color: #92400e;
+}
+
+/* Build details star constellation in light mode */
+html[data-theme='light'] .build-star-canvas {
+  background-color: #efe5d7;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(19, 42, 74, 0.06) 0%, transparent 56%),
+    radial-gradient(circle, rgba(19, 42, 74, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+}
+
+html[data-theme='light'] .build-star-core-body {
+  background: #132a4a;
+  border-color: #c8976a;
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .build-star-core-body strong,
+html[data-theme='light'] .build-star-core-body small {
+  color: #fdfaf6;
+}
+
+html[data-theme='light'] .build-star-node {
+  background: #fffdf9;
+  border-color: rgba(15, 34, 61, 0.14);
+  box-shadow: 0 8px 22px rgba(15, 34, 61, 0.1);
+}
+
+html[data-theme='light'] .build-star-node .build-flow-node-copy strong {
+  color: #0f223d;
+}
+
+html[data-theme='light'] .build-star-node .build-flow-node-index,
+html[data-theme='light'] .build-star-node .build-flow-node-foot time {
+  color: #52627a;
+}
+
+html[data-theme='light'] .build-star-ray {
+  stroke: rgba(19, 42, 74, 0.28);
+}
+
+html[data-theme='light'] .page-footer {
+  border-top-color: rgba(15, 34, 61, 0.1);
+  color: #64748b;
+}
+
+html[data-theme='light'] .footer-links button {
+  color: #334155;
+}
+
+html[data-theme='light'] .toast-message {
+  background: #132a4a;
+  border-color: #c8976a;
+  color: #fdfaf6;
+}
+
+@media (max-width: 760px) {
+  html[data-theme='light'] .sidebar {
+    border-right: 1px solid rgba(216, 194, 171, 0.22);
+  }
+}
