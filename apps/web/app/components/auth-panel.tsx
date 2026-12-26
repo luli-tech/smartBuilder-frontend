@@ -133,7 +133,7 @@ export function AuthPanel({ mode, token }: AuthPanelProps) {
             </a>
           )}
           {mode === 'sign-in' && <p className="auth-switch-copy">New to SmartBuilder? <Link href="/sign-up">Create an account <ArrowRight size={13} /></Link></p>}
-          {mode === 'sign-up' && <><div className="auth-recovery-note"><span className="auth-note-mark"><ShieldCheck size={15} /></span><p>Email verification and password recovery are unavailable until an email sender is configured. Accounts can still be created without email ownership verification.</p></div><p className="auth-terms">By creating an account, you agree to the terms of service and privacy policy.</p></>}
+          {mode === 'sign-up' && <p className="auth-terms">By creating an account, you agree to the terms of service and privacy policy.</p>}
           {(mode === 'forgot-password' || mode === 'reset-password') && <p className="auth-switch-copy">Remembered your password? <Link href="/sign-in">Sign in <ArrowRight size={13} /></Link></p>}
         </div>
         <div className="auth-form-foot"><span>Protected with encrypted sessions</span><span>Help center <ArrowRight size={12} /></span></div>
