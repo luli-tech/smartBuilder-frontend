@@ -111,3 +111,48 @@
   .project-delete-modal-actions { flex-direction: column-reverse; }
   .project-delete-modal-actions button { width: 100%; }
 }
+
+.release-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 12px 0;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.release-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #8c8c96;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.release-tab:hover {
+  color: #f1f5f9;
+}
+
+.release-tab.is-active {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #fafafa;
+}
+
+.release-tab.is-active svg {
+  color: var(--accent);
+}
+
+.release-config-single {
+  grid-template-columns: 1fr !important;
+}
