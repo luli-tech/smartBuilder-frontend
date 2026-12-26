@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { backend, Build, BuildDetails, BuildJob, BuildStep, buildTargetLabel, GitHubIntegration, GitHubRepository, normalizePreviewSessionLogs, normalizeWorkspace, PreviewSessionLogs, Project, Settings, Toolchain, Workspace } from '../../lib/api'
 import { ProjectRuntimeIcon } from './project-runtime-icon'
+import { SettingsPage as ExhaustiveSettingsPage } from './settings-page'
 import { useVisiblePolling } from '../hooks/use-visible-polling'
 
 type Props = {
@@ -1631,7 +1632,7 @@ export function SectionPage(props: Props) {
   if (props.active === 'Previews') return <PreviewStudioErrorBoundary onNavigate={props.onNavigate}><PreviewStudio {...props} /></PreviewStudioErrorBoundary>
   if (props.active === 'Deployments') return <Deployments {...props} />
   if (props.active === 'Docs') return <DocumentationPage {...props} />
-  if (['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(props.active)) return <SettingsPage {...props} />
+  if (['Settings', 'Profile', 'Members', 'Integrations', 'Code signing', 'Security', 'Build defaults', 'Notifications'].includes(props.active)) return <ExhaustiveSettingsPage {...props} />
   if (props.active === 'New project') return <ProjectSetupForm {...props} />
   if (['New build', 'New workflow', 'New deployment', 'Invite member'].includes(props.active)) return <ActionForm {...props} />
   return <Informational {...props} />

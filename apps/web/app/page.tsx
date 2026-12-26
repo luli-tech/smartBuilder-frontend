@@ -20,7 +20,7 @@ import {
   Building2, RefreshCw, Settings2, ShieldCheck, Smartphone, Sparkles, Terminal, UserCog, UserPlus, X, Zap,
 } from 'lucide-react'
 
-const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Previews', 'Deployments', 'Admin', 'Emulator operations', 'Settings', 'Members', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
+const knownPages = ['Overview', 'Projects', 'Builds', 'Workflows', 'Artifacts', 'Previews', 'Deployments', 'Admin', 'Emulator operations', 'Settings', 'Profile', 'Members', 'Integrations', 'Code signing', 'Security', 'Build defaults', 'Notifications', 'Plans', 'Docs', 'Status', 'Changelog', 'New project', 'New build', 'New workflow', 'New deployment', 'Build details', 'Workflow details', 'Artifact details', 'Project details', 'Store connections', 'Release details', 'Invite member']
 
 function StatusPill({ status }: { status: Build['status'] }) {
   return <span className={`status-pill status-${status.toLowerCase()}`}><span className="status-dot" />{status}</span>
