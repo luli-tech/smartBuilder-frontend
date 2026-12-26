@@ -1138,3 +1138,69 @@ body,
     font-size: 12px;
   }
 }
+
+/* ==========================================================================
+   Sidebar Text Truncation & Fixed Avatar Sizing
+   ========================================================================== */
+
+.workspace-switch {
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 8px 10px;
+}
+
+.workspace-avatar {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+}
+
+.workspace-label {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.workspace-label strong,
+.workspace-label small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switch > svg {
+  flex: 0 0 auto;
+}
+
+.profile-row {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.profile-avatar {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  aspect-ratio: 1 / 1;
+}
+
+.profile-row > span {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.profile-row strong,
+.profile-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-row .icon-button {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+}
