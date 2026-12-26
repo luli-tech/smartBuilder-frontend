@@ -2,7 +2,7 @@
 
 import { Component, FormEvent, Fragment, memo, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
+  Activity, AlertTriangle, ArrowLeft, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
@@ -703,11 +703,17 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
   if (!buildID) return <><PageHeader eyebrow="CI/CD / BUILD" title="Build details" description="Follow jobs and steps without leaving SmartBuilder." /><section className="workspace-panel"><EmptyState icon={Activity} title="No build selected" detail="Start a build, then its live steps will appear here." action="Start a build" onAction={() => onNavigate('New build')} /></section></>
   const build = details?.build ?? workspace.builds.find((item) => item.id === buildID)
   const platformJobs = details ? buildJobsForPlatform(build?.platform, details.jobs) : []
-  return <>
-    <PageHeader eyebrow="CI/CD / BUILD" title={build ? `${build.app} build` : 'Build details'} description={build ? `${build.branch} · ${buildTargetLabel(build)}` : 'Follow every GitHub Actions step inside SmartBuilder.'} />
-    <section className="workspace-panel build-details-panel">
-      <div className="build-details-toolbar">
-        <div><span>BUILD STATUS</span>{build && <State value={build.status} />}</div>
+  return <div className="bd-page">
+    <header className="bd-header">
+      <button type="button" className="bd-back" onClick={() => onNavigate('Builds')}>
+        <ArrowLeft size={14} />
+        <span>Back to builds</span>
+      </button>
+      <div className="bd-title-row">
+        <div className="bd-title-group">
+          <h1>{build ? `${build.app} build` : 'Build details'}</h1>
+          {build && <State value={build.status} />}
+        </div>
         <div className="build-details-actions">
           {build?.status === 'Succeeded' && <button className="primary-button" onClick={() => onNavigate('Artifacts')}><FileArchive size={14} />View artifact</button>}
           {build?.status === 'Failed' && <button className="primary-button" onClick={retryBuild} disabled={retrying}>{retrying ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}{retrying ? 'Retrying…' : 'Retry build'}</button>}
@@ -717,107 +723,131 @@ function BuildDetailsView({ workspace, selectedBuildID, onWorkspaceChange, onNav
           {build?.workflow_url && <a className="secondary-button" href={build.workflow_url} target="_blank" rel="noreferrer">Open GitHub <ExternalLink size={13} /></a>}
         </div>
       </div>
-      {error && <div className="build-details-error"><AlertTriangle size={16} /><span>{error}</span></div>}
-      {loading ? <div className="build-jobs-loading"><span /><span /><span /></div> : details && platformJobs.length > 0 ? <div className="build-jobs">
-        {platformJobs.map((job) => <article className="build-job" key={job.id}>
-          <header>
-            <div className="build-job-identity">
-              <span className={`build-job-icon ${job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'}`}><JobStatusIcon job={job} /></span>
-              <span><strong>{job.name}</strong><small>{visibleFlowSteps(job.steps).length} executed nodes · {elapsedTime(job.started_at, job.completed_at)}</small></span>
-            </div>
-            <div className="build-job-summary"><span><GitBranch size={13} />Execution flow</span><State value={jobState(job)} /></div>
-          </header>
-          <div className="build-flow-canvas build-star-canvas">
-            {visibleFlowSteps(job.steps).length === 0 ? <div className="build-flow-empty"><Clock3 size={17} /><span>Waiting for the first workflow step to start…</span></div> : (() => {
-              const steps = visibleFlowSteps(job.steps)
-              const count = steps.length
-              const radiusX = count <= 4 ? 32 : count <= 8 ? 37 : 40
-              const radiusY = count <= 4 ? 31 : count <= 8 ? 35 : 38
-              const coords = steps.map((_, index) => {
-                const angle = (index / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2
-                return { x: 50 + Math.cos(angle) * radiusX, y: 50 + Math.sin(angle) * radiusY }
-              })
-              const jobStatusClass = job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'
-              return <div className="build-star-stage">
-                <div className="build-star-scene">
-                  <svg className="build-star-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                    {coords.map((pt, index) => {
-                      const next = coords[(index + 1) % count]
-                      const step = steps[index]
-                      return <g key={`${job.id}-ray-${step.number}`}>
-                        <line className={`build-star-ray ${stepClass(step)}`} x1="50" y1="50" x2={pt.x} y2={pt.y} />
-                        {count > 2 && <line className={`build-star-constellation ${stepClass(step)}`} x1={pt.x} y1={pt.y} x2={next.x} y2={next.y} />}
-                      </g>
-                    })}
-                  </svg>
-                  <div className={`build-star-core ${jobStatusClass}`} aria-hidden="true">
-                    <span className="build-star-ring build-star-ring-outer" />
-                    <span className="build-star-ring build-star-ring-inner" />
-                    <span className="build-star-core-body">
-                      <JobStatusIcon job={job} />
-                      <strong>{job.name}</strong>
-                      <small>{count} steps · {elapsedTime(job.started_at, job.completed_at)}</small>
-                    </span>
-                  </div>
-                  {steps.map((step, index) => {
-                    const key = `${job.id}-${step.number}`
-                    const isExpanded = expandedStep === key
-                    const status = step.status === 'in_progress' ? 'Running now' : step.conclusion ?? 'Waiting'
-                    const pt = coords[index]
-                    return <button
-                      key={key}
-                      type="button"
-                      className={`build-flow-node build-star-node ${stepClass(step)} ${isExpanded ? 'node-expanded' : ''}`}
-                      style={{ left: `${pt.x}%`, top: `${pt.y}%`, ['--star-delay' as string]: `${index * 0.18}s` }}
-                      onClick={() => toggleStepLogs(job.id, step)}
-                      aria-expanded={isExpanded}
-                      aria-controls={`step-log-${key}`}
-                    >
-                      <span className="build-flow-node-head">
-                        <span className="build-flow-node-icon"><StepIcon step={step} /></span>
-                        <span className="build-flow-node-index">STEP {String(step.number).padStart(2, '0')}</span>
-                        {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                      </span>
-                      <span className="build-flow-node-copy"><strong>{step.name}</strong></span>
-                      <span className="build-flow-node-foot"><span>{status}</span><time>{elapsedTime(step.started_at, step.completed_at)}</time></span>
-                    </button>
+      {build && (
+        <dl className="bd-meta-grid">
+          <div className="bd-meta-item">
+            <dt>Branch</dt>
+            <dd><GitBranch size={13} /><span>{build.branch}</span></dd>
+          </div>
+          <div className="bd-meta-item">
+            <dt>Commit</dt>
+            <dd className="bd-mono"><GitCommitHorizontal size={13} /><span>{build.commit || 'pending'}</span></dd>
+          </div>
+          <div className="bd-meta-item">
+            <dt>Target</dt>
+            <dd><Smartphone size={13} /><span>{buildTargetLabel(build)}</span></dd>
+          </div>
+          <div className="bd-meta-item">
+            <dt>Duration</dt>
+            <dd className="bd-mono"><Clock3 size={13} /><span>{build.duration || '—'}</span></dd>
+          </div>
+          <div className="bd-meta-item">
+            <dt>Started</dt>
+            <dd><span>{build.time || 'Just now'}</span></dd>
+          </div>
+        </dl>
+      )}
+    </header>
+    {error && <div className="build-details-error"><AlertTriangle size={16} /><span>{error}</span></div>}
+    {loading ? <div className="build-jobs-loading"><span /><span /><span /></div> : details && platformJobs.length > 0 ? <div className="build-jobs">
+      {platformJobs.map((job) => <article className="build-job" key={job.id}>
+        <header>
+          <div className="build-job-identity">
+            <span className={`build-job-icon ${job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'}`}><JobStatusIcon job={job} /></span>
+            <span><strong>{job.name}</strong><small>{visibleFlowSteps(job.steps).length} executed nodes · {elapsedTime(job.started_at, job.completed_at)}</small></span>
+          </div>
+          <div className="build-job-summary"><span><GitBranch size={13} />Execution flow</span><State value={jobState(job)} /></div>
+        </header>
+        <div className="build-flow-canvas build-star-canvas">
+          {visibleFlowSteps(job.steps).length === 0 ? <div className="build-flow-empty"><Clock3 size={17} /><span>Waiting for the first workflow step to start…</span></div> : (() => {
+            const steps = visibleFlowSteps(job.steps)
+            const count = steps.length
+            const radiusX = count <= 4 ? 32 : count <= 8 ? 38 : 41
+            const radiusY = count <= 4 ? 31 : count <= 8 ? 36 : 39
+            const coords = steps.map((_, index) => {
+              const angle = (index / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2
+              return { x: 50 + Math.cos(angle) * radiusX, y: 50 + Math.sin(angle) * radiusY }
+            })
+            const jobStatusClass = job.conclusion === 'success' ? 'job-success' : job.conclusion === 'skipped' ? 'job-skipped' : job.status === 'completed' ? 'job-failed' : 'job-active'
+            return <div className="build-star-stage">
+              <div className="build-star-scene">
+                <svg className="build-star-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {coords.map((pt, index) => {
+                    const next = coords[(index + 1) % count]
+                    const step = steps[index]
+                    return <g key={`${job.id}-ray-${step.number}`}>
+                      <line className={`build-star-ray ${stepClass(step)}`} x1="50" y1="50" x2={pt.x} y2={pt.y} />
+                      {count > 2 && <line className={`build-star-constellation ${stepClass(step)}`} x1={pt.x} y1={pt.y} x2={next.x} y2={next.y} />}
+                    </g>
                   })}
+                </svg>
+                <div className={`build-star-core ${jobStatusClass}`} aria-hidden="true">
+                  <span className="build-star-ring build-star-ring-outer" />
+                  <span className="build-star-ring build-star-ring-inner" />
+                  <span className="build-star-core-body">
+                    <JobStatusIcon job={job} />
+                    <strong>{job.name}</strong>
+                    <small>{count} steps · {elapsedTime(job.started_at, job.completed_at)}</small>
+                  </span>
+                </div>
+                {steps.map((step, index) => {
+                  const key = `${job.id}-${step.number}`
+                  const isExpanded = expandedStep === key
+                  const status = step.status === 'in_progress' ? 'Running now' : step.conclusion ?? 'Waiting'
+                  const pt = coords[index]
+                  return <button
+                    key={key}
+                    type="button"
+                    className={`build-flow-node build-star-node ${stepClass(step)} ${isExpanded ? 'node-expanded' : ''}`}
+                    style={{ left: `${pt.x}%`, top: `${pt.y}%`, ['--star-delay' as string]: `${index * 0.18}s` }}
+                    onClick={() => toggleStepLogs(job.id, step)}
+                    aria-expanded={isExpanded}
+                    aria-controls={`step-log-${key}`}
+                  >
+                    <span className="build-flow-node-head">
+                      <span className="build-flow-node-icon"><StepIcon step={step} /></span>
+                      <span className="build-flow-node-index">STEP {String(step.number).padStart(2, '0')}</span>
+                      {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    </span>
+                    <span className="build-flow-node-copy"><strong>{step.name}</strong></span>
+                    <span className="build-flow-node-foot"><span>{status}</span><time>{elapsedTime(step.started_at, step.completed_at)}</time></span>
+                  </button>
+                })}
+              </div>
+            </div>
+          })()}
+          <div className="build-flow-logs">
+            {job.steps.map((step) => {
+              const key = `${job.id}-${step.number}`
+              if (expandedStep !== key) return null
+              const isLoadingLog = loadingStep === key
+              const isCollapsed = collapsedStepLog === key
+              const copyContent = stepLogs[key] || stepLogErrors[key] || ''
+              return <div className={`build-step-log ${step.conclusion === 'failure' ? 'build-step-log-failed' : ''} ${isCollapsed ? 'build-step-log-collapsed' : ''}`} id={`step-log-${key}`} key={key}>
+                <div className="build-step-log-heading">
+                  <button type="button" className="build-step-log-toggle" onClick={() => setCollapsedStepLog(isCollapsed ? null : key)} aria-expanded={!isCollapsed} aria-controls={`step-log-content-${key}`}>
+                    {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                    <Terminal size={14} />
+                    <span>Console output <em>{step.name}</em></span>
+                  </button>
+                  <div className="build-step-log-actions">
+                    <small>Step {step.number}</small>
+                    <button type="button" className={`build-step-log-copy ${copiedStepLog === key ? 'is-copied' : ''}`} onClick={() => copyStepLog(key, copyContent)} disabled={!copyContent} aria-label={copiedStepLog === key ? 'Console output copied' : 'Copy console output'} title={copiedStepLog === key ? 'Copied' : 'Copy logs'}>
+                      {copiedStepLog === key ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedStepLog === key ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
+                <div id={`step-log-content-${key}`} hidden={isCollapsed}>
+                  {step.status === 'in_progress' ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />This step is still running. GitHub will make its console output available when it completes.</div> : isLoadingLog ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />Loading logs…</div> : stepLogErrors[key] ? <div className="build-step-log-error"><AlertTriangle size={15} />{stepLogErrors[key]}</div> : <pre>{stepLogs[key] || 'GitHub returned no console output for this step.'}</pre>}
                 </div>
               </div>
-            })()}
-            <div className="build-flow-logs">
-              {job.steps.map((step) => {
-                const key = `${job.id}-${step.number}`
-                if (expandedStep !== key) return null
-                const isLoadingLog = loadingStep === key
-                const isCollapsed = collapsedStepLog === key
-                const copyContent = stepLogs[key] || stepLogErrors[key] || ''
-                return <div className={`build-step-log ${step.conclusion === 'failure' ? 'build-step-log-failed' : ''} ${isCollapsed ? 'build-step-log-collapsed' : ''}`} id={`step-log-${key}`} key={key}>
-                  <div className="build-step-log-heading">
-                    <button type="button" className="build-step-log-toggle" onClick={() => setCollapsedStepLog(isCollapsed ? null : key)} aria-expanded={!isCollapsed} aria-controls={`step-log-content-${key}`}>
-                      {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                      <Terminal size={14} />
-                      <span>Console output <em>{step.name}</em></span>
-                    </button>
-                    <div className="build-step-log-actions">
-                      <small>Step {step.number}</small>
-                      <button type="button" className={`build-step-log-copy ${copiedStepLog === key ? 'is-copied' : ''}`} onClick={() => copyStepLog(key, copyContent)} disabled={!copyContent} aria-label={copiedStepLog === key ? 'Console output copied' : 'Copy console output'} title={copiedStepLog === key ? 'Copied' : 'Copy logs'}>
-                        {copiedStepLog === key ? <Check size={13} /> : <Copy size={13} />}
-                        <span>{copiedStepLog === key ? 'Copied' : 'Copy'}</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div id={`step-log-content-${key}`} hidden={isCollapsed}>
-                    {step.status === 'in_progress' ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />This step is still running. GitHub will make its console output available when it completes.</div> : isLoadingLog ? <div className="build-step-log-loading"><LoaderCircle className="auth-spinner" size={15} />Loading logs…</div> : stepLogErrors[key] ? <div className="build-step-log-error"><AlertTriangle size={15} />{stepLogErrors[key]}</div> : <pre>{stepLogs[key] || 'GitHub returned no console output for this step.'}</pre>}
-                  </div>
-                </div>
-              })}
-            </div>
+            })}
           </div>
-        </article>)}
-      </div> : <div className="build-waiting"><Clock3 size={20} /><strong>{build?.status === 'Failed' ? 'This build did not start' : 'Waiting for GitHub to assign a runner'}</strong><p>{build?.status === 'Failed' ? 'Review the build status above, then start another build after resolving the configuration issue.' : 'Jobs and steps will appear here automatically. You can keep this page open.'}</p></div>}
-    </section>
-  </>
+        </div>
+      </article>)}
+    </div> : <section className="bd-waiting-card"><div className="build-waiting"><Clock3 size={22} /><strong>{build?.status === 'Failed' ? 'This build did not start' : 'Waiting for GitHub to assign a runner'}</strong><p>{build?.status === 'Failed' ? 'Review the build status above, then start another build after resolving the configuration issue.' : 'Jobs and steps will appear here automatically. You can keep this page open.'}</p></div></section>}
+  </div>
 }
 
 function Workflows({ workspace, onNavigate }: Props) {
