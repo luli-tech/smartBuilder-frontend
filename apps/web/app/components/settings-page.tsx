@@ -63,6 +63,10 @@ export function SettingsPage({
   const [sessionUser, setSessionUser] = useState<User | null>(null)
   const [sessionExpiry, setSessionExpiry] = useState<string>('')
   const [loggingOut, setLoggingOut] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Live GitHub integration state
   const [integration, setIntegration] = useState<GitHubIntegration | null>(null)
@@ -159,6 +163,19 @@ export function SettingsPage({
     } catch {
       setLoggingOut(false)
       onNotice('Could not sign out right now.')
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') return
+    setDeletingAccount(true)
+    setDeleteError('')
+    try {
+      await backend.deleteAccount()
+      window.location.href = '/sign-in'
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not delete your account.')
+      setDeletingAccount(false)
     }
   }
 
@@ -532,11 +549,19 @@ export function SettingsPage({
                     </select>
                   </label>
                 </div>
-                <div className="stg-kv-grid">
-                  <div className="stg-kv"><span>Password hashing</span><strong>bcrypt (salted, cost 10)</strong></div>
-                  <div className="stg-kv"><span>Session cookie</span><strong>HTTP-only, TTL-backed in MongoDB</strong></div>
-                  <div className="stg-kv"><span>Secrets storage</span><strong>GitHub Actions encrypted secrets</strong></div>
-                  <div className="stg-kv"><span>Webhook verification</span><strong>HMAC-SHA256</strong></div>
+                <div className="stg-danger-zone">
+                  <div className="stg-list-copy">
+                    <strong>Delete my account</strong>
+                    <span>Permanently delete your SmartBuilder account and revoke all active sessions. This action cannot be undone.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button stg-danger-btn"
+                    onClick={() => { setDeleteConfirmText(''); setDeleteError(''); setDeleteOpen(true) }}
+                  >
+                    <XCircle size={14} />
+                    <span>Delete my account</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -579,6 +604,41 @@ export function SettingsPage({
           )}
         </section>
       </div>
+
+      {deleteOpen && (
+        <div className="project-delete-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" onClick={() => { if (!deletingAccount) setDeleteOpen(false) }}>
+          <div className="project-delete-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="project-delete-modal-icon"><XCircle size={20} /></div>
+            <div className="project-delete-modal-copy">
+              <span className="project-delete-modal-eyebrow">Danger zone</span>
+              <h2 id="delete-account-title">Delete my account</h2>
+              <p>This permanently deletes your user profile and signs you out everywhere. Type <strong>DELETE</strong> below to confirm.</p>
+              <label className="settings-field" style={{ marginTop: '14px' }}>
+                Confirmation
+                <input
+                  value={deleteConfirmText}
+                  onChange={(event) => setDeleteConfirmText(event.target.value)}
+                  placeholder="Type DELETE"
+                  autoComplete="off"
+                />
+              </label>
+            </div>
+            {deleteError && <div className="project-delete-modal-error" role="alert"><XCircle size={15} /><span>{deleteError}</span></div>}
+            <div className="project-delete-modal-actions">
+              <button type="button" className="secondary-button" onClick={() => setDeleteOpen(false)} disabled={deletingAccount}>Cancel</button>
+              <button
+                type="button"
+                className="project-delete-confirm"
+                onClick={() => void handleDeleteAccount()}
+                disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+              >
+                {deletingAccount ? <LoaderCircle size={14} className="auth-spinner" /> : <XCircle size={14} />}
+                <span>{deletingAccount ? 'Deleting…' : 'Delete permanently'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

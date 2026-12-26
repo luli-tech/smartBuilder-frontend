@@ -303,6 +303,7 @@ export const backend = {
   githubRepositories: () => api<{ repositories: GitHubRepository[] }>('/integrations/github/repositories'),
   disconnectGitHub: () => api<{ message: string }>('/integrations/github/connection', { method: 'DELETE' }),
   logout: () => api<{ message: string }>('/auth/logout', { method: 'POST', body: '{}' }),
+  deleteAccount: () => api<{ message: string }>('/auth/account', { method: 'DELETE' }),
   addProject: (input: { name: string; repo: string; platform: string; runtime: string; toolchain: Toolchain; auto_setup?: boolean }) => api<{ workspace: Workspace }>('/projects', { method: 'POST', body: JSON.stringify(input) }),
   deleteProject: (projectID: string) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}`, { method: 'DELETE' }),
   updateProjectPlatform: (projectID: string, platform: string) => api<{ workspace: Workspace }>(`/projects/${encodeURIComponent(projectID)}/platform`, { method: 'PATCH', body: JSON.stringify({ platform }) }),
