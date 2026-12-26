@@ -1271,3 +1271,47 @@
     border-bottom: 0;
   }
 }
+
+@media (max-width: 760px) {
+  .workspace-page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .workspace-page-header > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .workspace-page-header .eyebrow {
+    justify-content: flex-start;
+  }
+
+  .workspace-page-header p {
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-page-header .primary-button {
+    align-self: flex-start;
+  }
+
+  .project-setup-list code {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .workspace-summary {
+    padding: 13px 16px;
+  }
+
+  .workspace-summary > strong {
+    font-size: 22px;
+  }
+}
