@@ -100,6 +100,8 @@ function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onS
     }
   }, [workspaceMenuOpen])
 
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+
   function selectWorkspaceAction(destination: 'Members' | 'Plans') {
     setWorkspaceMenuOpen(false)
     onNavigate(destination)
@@ -117,7 +119,28 @@ function Sidebar({ active, user, workspace, onNavigate, mobileOpen, onClose, onS
       </div>}
     </div>
     <div className="nav-scroll">{navGroups.map((group) => <div className="nav-group" key={group.title}><p className="nav-heading">{group.title}</p>{group.items.map(({ label, icon: Icon, count }) => <button key={label} className={`nav-item ${active === label ? 'nav-active' : ''}`} onClick={() => { onNavigate(label); onClose() }}><Icon size={17} /><span>{label}</span>{count && <span className="nav-count">{count}</span>}</button>)}</div>)}{user.role === 'admin' && <div className="nav-group"><p className="nav-heading">ADMINISTRATION</p><button className={`nav-item ${active === 'Admin' ? 'nav-active' : ''}`} onClick={() => { onNavigate('Admin'); onClose() }}><UserCog size={17} /><span>People &amp; access</span></button><button className={`nav-item ${active === 'Emulator operations' ? 'nav-active' : ''}`} onClick={() => { onNavigate('Emulator operations'); onClose() }}><MonitorCog size={17} /><span>Emulator operations</span></button></div>}<div className="nav-group"><p className="nav-heading">PREFERENCES</p><button className={`nav-item ${['Settings', 'Members', 'Security', 'Build defaults', 'Notifications'].includes(active) ? 'nav-active' : ''}`} onClick={() => { onNavigate('Settings'); onClose() }}><Settings2 size={17} /><span>Settings</span></button><button className={`nav-item ${active === 'Docs' ? 'nav-active' : ''}`} onClick={() => { onNavigate('Docs'); onClose() }}><CircleHelp size={17} /><span>Documentation</span></button></div></div>
-    <div className="sidebar-bottom"><div className="usage-card"><div className="usage-heading"><span>Build minutes</span><span>{percent}%</span></div><div className="usage-track"><div className="usage-value" style={{ width: `${percent}%` }} /></div><p>{workspace.used_minutes} <span>of {workspace.total_minutes} min used</span></p><button onClick={() => onNavigate('Plans')}>View plans <ArrowRight size={13} /></button></div><div className="profile-row"><div className="profile-avatar">{initials(user.name)}</div><span><strong>{user.name}</strong><small>{user.email}</small></span><button className="icon-button" onClick={onSignOut} aria-label="Log out"><LogOut size={17} /></button></div></div>
+    <div className="sidebar-bottom"><div className="usage-card"><div className="usage-heading"><span>Build minutes</span><span>{percent}%</span></div><div className="usage-track"><div className="usage-value" style={{ width: `${percent}%` }} /></div><p>{workspace.used_minutes} <span>of {workspace.total_minutes} min used</span></p><button onClick={() => onNavigate('Plans')}>View plans <ArrowRight size={13} /></button></div><div className="profile-row"><div className="profile-avatar">{initials(user.name)}</div><span><strong>{user.name}</strong><small>{user.email}</small></span><button className="icon-button" onClick={() => setConfirmSignOut(true)} aria-label="Log out"><LogOut size={17} /></button></div></div>
+    {confirmSignOut && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="signout-dialog-title"
+        style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'grid', placeItems: 'center', background: 'rgba(0, 0, 0, 0.6)', padding: '16px' }}
+        onClick={() => setConfirmSignOut(false)}
+      >
+        <div
+          style={{ width: '100%', maxWidth: '380px', borderRadius: '14px', border: '1px solid var(--border, #2a3138)', background: 'var(--surface, #11161b)', padding: '20px', boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)' }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <h3 id="signout-dialog-title" style={{ margin: '0 0 8px', fontSize: '16px' }}>Sign out of SmartBuilder?</h3>
+          <p style={{ margin: '0 0 18px', fontSize: '13px', opacity: 0.78 }}>You will need to sign in again to access your workspace.</p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <button type="button" className="secondary-button" onClick={() => setConfirmSignOut(false)}>Cancel</button>
+            <button type="button" className="primary-button" onClick={() => { setConfirmSignOut(false); onSignOut() }}>Sign out</button>
+          </div>
+        </div>
+      </div>
+    )}
   </aside></>
 }
 
