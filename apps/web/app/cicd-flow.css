@@ -37,7 +37,7 @@
 .build-mode-field legend { padding: 0; font-size: 11px; font-weight: 600; }
 .build-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .build-mode-option { display: flex; align-items: flex-start; gap: 9px; min-height: 64px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); cursor: pointer; }
-.build-mode-option:hover, .build-mode-option-selected { border-color: var(--accent); background: #172522; }
+.build-mode-option:hover, .build-mode-option-selected { border-color: var(--accent); background: #261c14; }
 .build-mode-option input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--accent); }
 .build-mode-option span { display: grid; gap: 3px; }
 .build-mode-option strong { font-size: 11px; }
