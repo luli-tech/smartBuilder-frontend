@@ -4,3 +4,71 @@
 @media(max-width:900px){.auth-page{grid-template-columns:minmax(0,.9fr) minmax(390px,1.1fr)}.auth-story{padding:30px 30px 23px}.auth-story-content h1{font-size:45px}.auth-preview{padding:16px}.auth-form-side{padding-left:35px;padding-right:35px}}
 @media(max-width:680px){.auth-page{display:flex;min-height:100vh;flex-direction:column}.auth-story{display:none}.auth-form-side{min-height:100vh;justify-content:flex-start;padding:24px 22px 20px}.auth-mobile-brand{display:inline-flex;align-self:flex-start;margin-bottom:45px}.auth-form-wrap{width:min(100%,400px);margin:auto 0}.auth-form-foot{width:min(100%,400px);margin-top:auto;padding-top:36px}.auth-form-heading h2{font-size:26px}}
 @media(max-width:380px){.auth-form-side{padding-right:17px;padding-left:17px}.auth-mobile-brand{margin-bottom:36px}.auth-form-heading h2{font-size:24px}.auth-form{gap:15px}.auth-form-foot{font-size:9px}}
+
+.auth-story {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(56, 189, 248, 0.16), transparent 48%),
+    radial-gradient(ellipse at 80% 35%, rgba(168, 85, 247, 0.18), transparent 52%),
+    radial-gradient(ellipse at 45% 85%, rgba(16, 185, 129, 0.14), transparent 50%),
+    #070a0f;
+}
+
+.auth-story::before,
+.auth-story::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-story::before {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 28% 72%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 44% 34%, rgba(125, 211, 252, 0.85), transparent),
+    radial-gradient(1px 1px at 62% 84%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 78% 22%, rgba(192, 132, 252, 0.85), transparent),
+    radial-gradient(1px 1px at 90% 56%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.5px 1.5px at 18% 54%, rgba(110, 231, 183, 0.75), transparent),
+    radial-gradient(1px 1px at 52% 12%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 72% 64%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 36% 90%, rgba(147, 197, 253, 0.75), transparent);
+  background-size: 420px 420px;
+  animation: auth-galaxy-drift 42s linear infinite;
+}
+
+.auth-story::after {
+  background:
+    radial-gradient(circle at 30% 40%, rgba(99, 102, 241, 0.16), transparent 45%),
+    radial-gradient(circle at 70% 65%, rgba(45, 212, 191, 0.14), transparent 48%);
+  filter: blur(28px);
+  animation: auth-nebula-pulse 14s ease-in-out infinite alternate;
+}
+
+.auth-story > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes auth-galaxy-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(-120px, -90px, 0) rotate(8deg);
+  }
+}
+
+@keyframes auth-nebula-pulse {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1.12) translate3d(24px, -18px, 0);
+    opacity: 1;
+  }
+}
