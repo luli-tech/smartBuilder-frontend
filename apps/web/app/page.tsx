@@ -157,6 +157,7 @@ export default function DashboardPage() {
   const [selectedBuildID, setSelectedBuildID] = useState<string | null>(null)
   const [selectedProjectID, setSelectedProjectID] = useState<string | null>(null)
   const [visitedPages, setVisitedPages] = useState<string[]>(['Overview'])
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const activeRef = useRef(active)
   const scrollPositionsRef = useRef<Record<string, number>>({})
   const shouldRestoreScrollRef = useRef(false)
@@ -271,7 +272,27 @@ export default function DashboardPage() {
   const firstName = user.name.split(' ')[0]
   return <div className="app-shell">
     <Sidebar active={active} user={user} workspace={workspace} onNavigate={navigate} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={signOut} />
-    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button><button className="primary-button topbar-create-btn" onClick={() => navigate('New build')}><Plus size={14} /><span>Create</span></button></div></header>
+    <main className="main-area"><header className={`topbar ${mobileSearchOpen ? 'topbar-search-open' : ''}`}>
+      {mobileSearchOpen ? (
+        <form className="topbar-mobile-search" onSubmit={(event) => { event.preventDefault(); setMobileSearchOpen(false); navigate('Builds') }}>
+          <Search size={15} />
+          <input
+            autoFocus
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search builds..."
+            aria-label="Search builds"
+          />
+          <button type="button" className="icon-button" onClick={() => setMobileSearchOpen(false)} aria-label="Close search"><X size={17} /></button>
+        </form>
+      ) : (
+        <>
+          <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div>
+          <div className="topbar-actions"><button type="button" className="search-trigger" onClick={() => { if (window.innerWidth <= 760) setMobileSearchOpen(true); else navigate('Builds') }} aria-label="Search builds"><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button><button className="primary-button topbar-create-btn" onClick={() => navigate('New build')}><Plus size={14} /><span>Create</span></button></div>
+        </>
+      )}
+    </header>
       <div className="content-wrap"><div className="page-cache-entry" hidden={active !== 'Overview'}>
         <div className="ov-page">
           <section className="ov-bento-row">
