@@ -401,11 +401,13 @@ export default function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredBuilds.slice(0, 6).map((build) => (
+                    {filteredBuilds.slice(0, 6).map((build) => {
+                      const project = workspace.projects.find((item) => item.id === build.project_id)
+                      return (
                       <tr key={build.id} className="ov-table-row" onClick={() => openBuild(build.id)}>
                         <td>
                           <div className="ov-build-project">
-                            <span className={`table-app-icon project-${build.icon.toLowerCase()}`}>{build.icon}</span>
+                            <ProjectRuntimeIcon runtime={project?.runtime} />
                             <strong>{build.app}</strong>
                           </div>
                         </td>
@@ -429,7 +431,8 @@ export default function DashboardPage() {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      )
+                    })}
                   </tbody>
                 </table>
                 {filteredBuilds.length === 0 && (

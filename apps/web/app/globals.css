@@ -926,3 +926,16 @@ body {
     justify-content: center;
   }
 }
+
+.ov-build-project .project-runtime-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+}
+
+.ov-build-project .project-runtime-icon svg {
+  width: 15px;
+  height: 15px;
+}
