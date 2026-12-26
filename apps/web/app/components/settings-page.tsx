@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   Bell, Check, CheckCircle2, CloudCog, ExternalLink, GitBranch, KeyRound,
-  Layers3, LoaderCircle, Lock, LogOut, Plus, RefreshCw, Settings2,
+  Layers3, LoaderCircle, Lock, LogOut, Mail, MessageSquare, Plus, RefreshCw, Settings2,
   ShieldCheck, Smartphone, Store, User as UserIcon, Users, Wrench, XCircle,
 } from 'lucide-react'
 import { backend, GitHubIntegration, GitHubRepository, Settings, User, Workspace } from '../../lib/api'
@@ -357,6 +357,61 @@ export function SettingsPage({
                         <ExternalLink size={13} />
                       </a>
                     )}
+                  </div>
+                </div>
+
+                <div className="stg-section-label">
+                  <strong>Connected platforms &amp; channels</strong>
+                  <span>Mobile stores, messaging, and email integrations for this workspace.</span>
+                </div>
+
+                <div className="stg-two-col">
+                  <div className="stg-subcard">
+                    <div className="stg-subcard-head">
+                      <Smartphone size={16} />
+                      <strong>Android &amp; Google Play</strong>
+                      <span className={`stg-pill ${androidSignedCount > 0 || playConfiguredCount > 0 ? 'is-green' : ''}`} style={{ marginLeft: 'auto' }}>
+                        {playConfiguredCount > 0 ? 'Play connected' : androidSignedCount > 0 ? 'Signing ready' : 'Not connected'}
+                      </span>
+                    </div>
+                    <p>Sign APK/AAB builds and publish releases directly to Google Play tracks ({androidSignedCount} signed, {playConfiguredCount} Play-connected).</p>
+                    <button type="button" className="secondary-button stg-sm-btn" style={{ width: 'fit-content' }} onClick={() => setTab('Code signing')}>
+                      <span>{androidSignedCount > 0 ? 'Manage Android' : 'Configure Android'}</span>
+                    </button>
+                  </div>
+
+                  <div className="stg-subcard">
+                    <div className="stg-subcard-head">
+                      <Store size={16} />
+                      <strong>iOS &amp; App Store Connect</strong>
+                      <span className={`stg-pill ${iosSignedCount > 0 || appStoreConfiguredCount > 0 ? 'is-green' : ''}`} style={{ marginLeft: 'auto' }}>
+                        {appStoreConfiguredCount > 0 ? 'Store connected' : iosSignedCount > 0 ? 'Signing ready' : 'Not connected'}
+                      </span>
+                    </div>
+                    <p>Sign IPA builds with `.p12` certificates and upload straight to TestFlight / App Store ({iosSignedCount} signed, {appStoreConfiguredCount} Store-connected).</p>
+                    <button type="button" className="secondary-button stg-sm-btn" style={{ width: 'fit-content' }} onClick={() => setTab('Code signing')}>
+                      <span>{iosSignedCount > 0 ? 'Manage iOS' : 'Configure iOS'}</span>
+                    </button>
+                  </div>
+
+                  <div className="stg-subcard">
+                    <div className="stg-subcard-head">
+                      <MessageSquare size={16} />
+                      <strong>Slack</strong>
+                      <span className="stg-pill" style={{ marginLeft: 'auto' }}>Not connected</span>
+                    </div>
+                    <p>Send real-time build status, failure alerts, and release updates to your team&apos;s Slack channels.</p>
+                    <span className="stg-pill is-accent" style={{ width: 'fit-content' }}>Coming soon</span>
+                  </div>
+
+                  <div className="stg-subcard">
+                    <div className="stg-subcard-head">
+                      <Mail size={16} />
+                      <strong>Gmail &amp; Email</strong>
+                      <span className="stg-pill" style={{ marginLeft: 'auto' }}>Not connected</span>
+                    </div>
+                    <p>Deliver build summaries, failure notifications, and account recovery emails via Gmail or SMTP.</p>
+                    <span className="stg-pill is-accent" style={{ width: 'fit-content' }}>Coming soon</span>
                   </div>
                 </div>
 
