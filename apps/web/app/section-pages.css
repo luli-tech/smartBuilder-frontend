@@ -114,3 +114,478 @@
   .docs-two-column,.docs-code-grid,.docs-card-grid{grid-template-columns:1fr}
   .docs-section-body{padding:15px}
 }
+
+/* ==========================================================================
+   Unified Modern Design System for All Workspace Pages
+   ========================================================================== */
+
+.page-cache-entry > .workspace-page-header,
+.page-cache-entry > .workspace-summary-grid,
+.page-cache-entry > .workspace-panel,
+.page-cache-entry > .settings-layout,
+.page-cache-entry > .simple-page-layout,
+.page-cache-entry > .project-detail-layout,
+.page-cache-entry > .setup-layout,
+.page-cache-entry > .docs-layout {
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.workspace-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin: 0 0 24px;
+}
+
+.workspace-page-header h1 {
+  margin: 6px 0 4px;
+  font-size: clamp(23px, 2.4vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: #f8fafc;
+}
+
+.workspace-page-header p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #8b949e;
+  line-height: 1.5;
+}
+
+/* Unified hairline-divided summary strip */
+.workspace-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #0f1216;
+  overflow: hidden;
+}
+
+.workspace-summary {
+  padding: 18px 20px;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  gap: 7px;
+}
+
+.workspace-summary:last-child {
+  border-right: 0;
+}
+
+.workspace-summary-top {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: #8b949e;
+}
+
+.workspace-summary-top svg {
+  color: #6e7681;
+}
+
+.workspace-summary > strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-summary > small {
+  font-size: 11.5px;
+  color: #6e7681;
+}
+
+/* Panels */
+.workspace-panel {
+  background: #0f1216;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.workspace-panel-heading {
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: #11151a;
+}
+
+.workspace-panel-heading h2,
+.settings-panel h2,
+.simple-side-panel h2 {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f1f5f9;
+}
+
+.workspace-panel-heading p,
+.settings-panel > p {
+  font-size: 12.5px;
+  color: #8b949e;
+}
+
+/* List rows (Projects, Workflows, Simple lists) */
+.workspace-project-row,
+.workspace-workflow-row,
+.simple-info-row {
+  padding: 15px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  transition: background 0.14s ease;
+}
+
+.workspace-project-row:hover,
+.workspace-workflow-row:hover,
+.simple-info-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.workspace-project-name strong,
+.workspace-grow > strong,
+.simple-info-row strong {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #f8fafc;
+}
+
+.workspace-project-name > span,
+.workspace-grow > span,
+.simple-info-row p {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.workspace-grow > small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #6e7681;
+}
+
+.workspace-project-platform {
+  font-size: 12.5px;
+  color: #d1d5db;
+}
+
+.workspace-project-platform small,
+.workspace-project-time {
+  font-size: 11.5px;
+  color: #8b949e;
+}
+
+.workspace-workflow-runs strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #f1f5f9;
+}
+
+.workspace-workflow-runs span {
+  font-size: 11px;
+  color: #6e7681;
+}
+
+.workspace-workflow-icon,
+.simple-page-icon,
+.docs-section-icon {
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--accent);
+}
+
+/* Tables (Builds, Artifacts, Deployments) */
+.workspace-table th {
+  padding: 11px 16px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #6e7681;
+  background: #0d1014;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.workspace-table td {
+  padding: 14px 16px;
+  font-size: 12.5px;
+  color: #d1d5db;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.workspace-table tbody tr {
+  transition: background 0.12s ease;
+}
+
+.workspace-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.workspace-table td > strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f8fafc;
+}
+
+.workspace-table td > small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #8b949e;
+}
+
+.workspace-table .text-button {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.workspace-state {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Settings & forms */
+.settings-layout {
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.settings-nav button {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 7px;
+  color: #8b949e;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.settings-nav button:hover {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.settings-nav .settings-nav-active {
+  background: #13171d;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+.settings-panel {
+  padding: 24px;
+}
+
+.settings-field {
+  font-size: 12px;
+  font-weight: 500;
+  color: #d1d5db;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.settings-field input,
+.settings-field select {
+  height: 40px;
+  max-width: 460px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: #0b0d10;
+  color: #f1f5f9;
+  font-size: 13px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-field input:focus,
+.settings-field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.settings-save-row {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.settings-save-row > span {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+/* Simple pages (Notifications, Plans, Status) */
+.simple-intro-panel {
+  padding: 24px;
+}
+
+.simple-intro-panel h2 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.simple-intro-panel > p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #9ca3af;
+}
+
+.simple-side-panel {
+  padding: 18px;
+}
+
+.simple-side-panel > button {
+  font-size: 12.5px;
+  padding: 10px 6px;
+  border-top-color: rgba(255, 255, 255, 0.06);
+  transition: color 0.14s ease;
+}
+
+.simple-side-panel > button:hover {
+  color: #f8fafc;
+}
+
+.help-card {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #11151a;
+  padding: 14px;
+}
+
+.help-card > div {
+  font-size: 12px;
+}
+
+.help-card p {
+  font-size: 11.5px;
+  color: #8b949e;
+}
+
+/* Project details cards */
+.project-detail-layout {
+  gap: 18px;
+}
+
+.project-setup-list article {
+  padding: 15px 20px;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.project-setup-list article strong {
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.project-setup-list article p {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.project-setup-list code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  background: #0b0d10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #d1d5db;
+}
+
+.project-config-panel dt {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #6e7681;
+}
+
+.project-config-panel dd {
+  font-size: 12.5px;
+  color: #e6edf3;
+}
+
+.release-config-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: #0b0d10;
+  padding: 18px;
+}
+
+.release-config-heading h3 {
+  font-size: 13.5px;
+  color: #f8fafc;
+}
+
+.release-config-heading p {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+/* Documentation page legibility */
+.docs-hero {
+  background: #0f1216;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.docs-hero-copy > p,
+.docs-copy,
+.docs-list,
+.docs-step p,
+.docs-callout p,
+.docs-troubleshooting details p {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #9ca3af;
+}
+
+.docs-step strong,
+.docs-callout strong,
+.docs-mini-card strong,
+.docs-troubleshooting summary {
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.docs-toc nav a {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+
+.docs-table th {
+  font-size: 10px;
+  color: #6e7681;
+}
+
+.docs-table td {
+  font-size: 12.5px;
+  color: #d1d5db;
+}
+
+/* Responsive polish across all pages */
+@media (max-width: 760px) {
+  .workspace-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-summary {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .workspace-summary:last-child {
+    border-bottom: 0;
+  }
+
+  .settings-panel {
+    padding: 18px;
+  }
+
+  .settings-field input,
+  .settings-field select {
+    max-width: 100%;
+  }
+}
