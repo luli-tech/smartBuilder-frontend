@@ -3,8 +3,8 @@
   display: grid;
   gap: 20px;
   width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 .bd-header {

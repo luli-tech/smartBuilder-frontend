@@ -655,7 +655,8 @@ body {
 /* Bento cards inside canvas */
 .ov-page {
   gap: 20px;
-  max-width: 1380px;
+  max-width: none;
+  width: 100%;
 }
 
 .ov-bento-row {
