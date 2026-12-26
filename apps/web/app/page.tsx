@@ -273,10 +273,159 @@ export default function DashboardPage() {
     <Sidebar active={active} user={user} workspace={workspace} onNavigate={navigate} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={signOut} />
     <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button></div></header>
       <div className="content-wrap"><div className="page-cache-entry" hidden={active !== 'Overview'}>
-        <section className="page-intro"><div><div className="eyebrow"><span className="live-indicator" />BUILD PLATFORM <span className="eyebrow-divider">/</span> {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()}</div><h1>Good to see you, {firstName} <Sparkles className="greeting-sparkle" size={17} /></h1><p className="intro-copy">Here&apos;s what&apos;s happening across your projects.</p></div><div className="intro-actions"><button className="secondary-button" onClick={() => navigate('New project')}><Plus size={16} /> New project</button><button className="primary-button" onClick={() => navigate('New build')}><Zap size={15} fill="currentColor" /> Start a build</button></div></section>
-        <section className="metrics-grid"><article className="metric-card"><div className="metric-top"><span className="metric-label">Total builds</span><span className="metric-icon"><Activity size={17} /></span></div><div className="metric-main"><strong>{builds.length}</strong><span className="metric-change positive"><ArrowUpRight size={14} /> Live data</span></div><p className="metric-foot">Stored in your workspace</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Success rate</span><span className="metric-icon"><ShieldCheck size={17} /></span></div><div className="metric-main"><strong>{successRate}<span className="metric-unit">%</span></strong></div><p className="metric-foot">Across current build history</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">Running builds</span><span className="metric-icon"><Clock3 size={17} /></span></div><div className="metric-main"><strong>{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong><span className="metric-change positive"><ArrowDownRight size={14} /> Active</span></div><p className="metric-foot">Queued and running in GitHub</p></article><article className="metric-card"><div className="metric-top"><span className="metric-label">CI/CD ready</span><span className="metric-icon"><Layers3 size={17} /></span></div><div className="metric-main"><strong>{readyProjects.length}</strong><span className="metric-change neutral">of {workspace.projects.length} projects</span></div><p className="metric-foot">Verified GitHub repositories</p></article></section>
-        <section className="projects-section"><div className="section-heading"><div><div className="section-title-row"><h2>Your projects</h2><span className="section-count">{workspace.projects.length}</span></div><p>Connect repositories and verify their GitHub Actions setup.</p></div><button className="text-button" onClick={() => navigate('Projects')}>All projects <ArrowRight size={15} /></button></div><div className="project-grid">{workspace.projects.slice(0, 3).map((project) => <article className="project-card project-card-clickable" key={project.id} role="link" tabIndex={0} onClick={() => openProject(project.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProject(project.id) } }}><div className="project-card-top"><ProjectRuntimeIcon runtime={project.runtime} /><button className="icon-button subtle-button" onClick={(event) => { event.stopPropagation(); openProject(project.id) }} aria-label={`View ${project.name} details`}><ArrowRight size={17} /></button></div><div className="project-title-line"><h3>{project.name}</h3><span className={project.cicd_ready ? 'connected-dot' : 'setup-dot'} /></div><p className="project-repo"><GitBranch size={13} /> {project.repo}</p><div className="project-meta"><span>{project.platform.includes('Android') ? <Cpu size={13} /> : <Smartphone size={13} />}{project.platform}</span><span className="platform-version">{project.runtime}</span></div><div className="project-latest"><span className={`latest-status ${project.cicd_ready ? '' : 'setup-required'}`}>{project.cicd_ready ? <Check size={12} /> : <Clock3 size={12} />} {project.cicd_ready ? 'CI/CD ready' : 'Setup required'}</span><span>{project.last}</span></div></article>)}<button className="add-project-card" onClick={() => navigate('New project')}><span className="add-project-icon"><Plus size={19} /></span><strong>Add a project</strong><span>Connect a repository to get started</span></button></div></section>
-        <section className="builds-section"><div className="section-heading builds-heading"><div><div className="section-title-row"><h2>Recent builds</h2><span className="section-count">{builds.length}</span></div><p>Latest activity from your projects.</p></div><button className="text-button" onClick={() => navigate('Builds')}>View all builds <ArrowRight size={15} /></button></div><div className="builds-toolbar"><div className="filter-tabs">{['All builds', 'Succeeded', 'Running', 'Failed'].map((name) => <button key={name} className={`filter-tab ${filter === name ? 'filter-active' : ''}`} onClick={() => setFilter(name)}>{name}</button>)}</div><label className="build-search"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter builds..." /></label></div><div className="build-table-wrap"><table className="build-table"><thead><tr><th>PROJECT</th><th>BRANCH</th><th>PLATFORM / OUTPUT</th><th>STATUS</th><th>DURATION</th><th>STARTED</th><th /></tr></thead><tbody>{filteredBuilds.slice(0, 6).map((build) => <tr key={build.id}><td><div className="build-project"><span className={`table-app-icon project-${build.icon.toLowerCase()}`}>{build.icon}</span><strong>{build.app}</strong></div></td><td><span className="branch-cell"><GitBranch size={13} /> {build.branch}</span><span className="commit-cell"><GitCommitHorizontal size={13} /> {build.commit}</span></td><td><span className="platform-cell">{buildTargetLabel(build)}</span></td><td><StatusPill status={build.status} /></td><td>{build.duration}</td><td>{build.time}</td><td><button className="icon-button row-more" onClick={() => openBuild(build.id)} aria-label={`View ${build.app} build steps`}><MoreHorizontal size={17} /></button></td></tr>)}</tbody></table>{filteredBuilds.length === 0 && <div className="empty-builds"><Layers3 size={17} /><span>{builds.length === 0 ? 'No builds yet. Connect a project to get started.' : 'No builds match your filters.'}</span></div>}</div><button className="mobile-build-list" onClick={() => navigate('Builds')}><span><Terminal size={15} /> Open build history</span><ArrowRight size={15} /></button></section>
+        <div className="ov-page">
+          <section className="ov-header">
+            <div className="ov-header-copy">
+              <div className="eyebrow"><span className="live-indicator" />WORKSPACE <span className="eyebrow-divider">/</span> {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}</div>
+              <h1>Good to see you, {firstName}</h1>
+              <p>Monitor builds, manage repositories, and ship releases from one place.</p>
+            </div>
+            <div className="ov-header-actions">
+              <button className="secondary-button" onClick={() => navigate('New project')}><Plus size={15} /> New project</button>
+              <button className="primary-button" onClick={() => navigate('New build')}><Zap size={14} fill="currentColor" /> Start a build</button>
+            </div>
+          </section>
+
+          <section className="ov-metrics" aria-label="Workspace metrics">
+            <article className="ov-metric">
+              <div className="ov-metric-head"><span>Total builds</span><Activity size={14} /></div>
+              <strong className="ov-metric-value">{builds.length}</strong>
+              <small>Stored in workspace</small>
+            </article>
+            <article className="ov-metric">
+              <div className="ov-metric-head"><span>Success rate</span><ShieldCheck size={14} /></div>
+              <strong className="ov-metric-value">{successRate}<span>%</span></strong>
+              <small>Across build history</small>
+            </article>
+            <article className="ov-metric">
+              <div className="ov-metric-head"><span>Running now</span><Clock3 size={14} /></div>
+              <strong className="ov-metric-value">{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong>
+              <small>Queued &amp; active runs</small>
+            </article>
+            <article className="ov-metric">
+              <div className="ov-metric-head"><span>CI/CD ready</span><Layers3 size={14} /></div>
+              <strong className="ov-metric-value">{readyProjects.length}<span> / {workspace.projects.length}</span></strong>
+              <small>Verified repositories</small>
+            </article>
+          </section>
+
+          <section className="ov-section">
+            <div className="ov-section-head">
+              <div>
+                <div className="ov-section-title"><h2>Projects</h2><span className="ov-count">{workspace.projects.length}</span></div>
+                <p>Connected repositories and their CI/CD status.</p>
+              </div>
+              <button className="text-button" onClick={() => navigate('Projects')}>All projects <ArrowRight size={14} /></button>
+            </div>
+            <div className="ov-project-grid">
+              {workspace.projects.slice(0, 3).map((project) => (
+                <article
+                  className="ov-project-card"
+                  key={project.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => openProject(project.id)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProject(project.id) } }}
+                >
+                  <div className="ov-project-top">
+                    <ProjectRuntimeIcon runtime={project.runtime} />
+                    <span className={`ov-project-badge ${project.cicd_ready ? 'is-ready' : 'is-pending'}`}>
+                      {project.cicd_ready ? 'Ready' : 'Setup'}
+                    </span>
+                  </div>
+                  <div className="ov-project-body">
+                    <h3>{project.name}</h3>
+                    <p className="ov-project-repo"><GitBranch size={12} /><span>{project.repo}</span></p>
+                  </div>
+                  <div className="ov-project-foot">
+                    <span>{project.platform}</span>
+                    <span className="ov-project-runtime">{project.runtime}</span>
+                  </div>
+                </article>
+              ))}
+              <button className="ov-add-project" onClick={() => navigate('New project')}>
+                <span className="ov-add-icon"><Plus size={18} /></span>
+                <strong>Add a project</strong>
+                <span>Connect a GitHub repository</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="ov-section">
+            <div className="ov-section-head">
+              <div>
+                <div className="ov-section-title"><h2>Recent builds</h2><span className="ov-count">{builds.length}</span></div>
+                <p>Latest activity across your projects.</p>
+              </div>
+              <button className="text-button" onClick={() => navigate('Builds')}>View all builds <ArrowRight size={14} /></button>
+            </div>
+            <div className="ov-builds-card">
+              <div className="ov-builds-toolbar">
+                <div className="ov-filter-tabs">
+                  {['All builds', 'Succeeded', 'Running', 'Failed'].map((name) => (
+                    <button key={name} className={`ov-filter-tab ${filter === name ? 'is-active' : ''}`} onClick={() => setFilter(name)}>{name}</button>
+                  ))}
+                </div>
+                <label className="ov-search">
+                  <Search size={14} />
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter builds..." />
+                </label>
+              </div>
+              <div className="ov-table-wrap">
+                <table className="ov-table">
+                  <thead>
+                    <tr>
+                      <th>Project</th>
+                      <th>Branch / Commit</th>
+                      <th>Target</th>
+                      <th>Status</th>
+                      <th>Duration</th>
+                      <th>Started</th>
+                      <th aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredBuilds.slice(0, 6).map((build) => (
+                      <tr key={build.id} className="ov-table-row" onClick={() => openBuild(build.id)}>
+                        <td>
+                          <div className="ov-build-project">
+                            <span className={`table-app-icon project-${build.icon.toLowerCase()}`}>{build.icon}</span>
+                            <strong>{build.app}</strong>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="ov-branch-cell">
+                            <span><GitBranch size={12} /> {build.branch}</span>
+                            <code className="ov-commit">{build.commit}</code>
+                          </div>
+                        </td>
+                        <td><span className="ov-target-cell">{buildTargetLabel(build)}</span></td>
+                        <td><StatusPill status={build.status} /></td>
+                        <td className="ov-mono">{build.duration}</td>
+                        <td className="ov-muted">{build.time}</td>
+                        <td className="ov-action-cell">
+                          <button
+                            className="icon-button row-more"
+                            onClick={(event) => { event.stopPropagation(); openBuild(build.id) }}
+                            aria-label={`View ${build.app} build steps`}
+                          >
+                            <ArrowRight size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredBuilds.length === 0 && (
+                  <div className="empty-builds">
+                    <Layers3 size={17} />
+                    <span>{builds.length === 0 ? 'No builds yet. Connect a project to get started.' : 'No builds match your filters.'}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
       {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className="page-cache-entry" hidden={active !== page} key={page}>
         {['Admin', 'Emulator operations'].includes(page) && user.role === 'admin'
