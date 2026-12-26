@@ -125,37 +125,33 @@
   .build-step-log pre { max-height: 340px; }
 }
 
-/* 3D Animated Star Workflow */
+
+/* Refined Responsive Star Constellation Workflow */
 .build-star-canvas {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.12), transparent 46%),
-    radial-gradient(ellipse at 22% 24%, rgba(16, 185, 129, 0.09), transparent 42%),
-    radial-gradient(ellipse at 78% 76%, rgba(139, 92, 246, 0.1), transparent 44%),
-    #070b0f;
+  background-color: #0b0d10;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 54%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }
 
 .build-star-stage {
   position: relative;
   width: 100%;
   min-height: 540px;
-  perspective: 1200px;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 28px 20px;
+  perspective: 1400px;
 }
 
 .build-star-scene {
   position: relative;
-  width: min(100%, 860px);
+  width: min(100%, 960px);
   height: 500px;
   transform-style: preserve-3d;
-  animation: build-star-tilt 14s ease-in-out infinite;
-}
-
-.build-star-scene:hover {
-  animation-play-state: paused;
 }
 
 .build-star-rays {
@@ -168,43 +164,40 @@
 }
 
 .build-star-ray {
-  stroke-width: 0.42;
-  stroke: rgba(148, 163, 184, 0.35);
-  stroke-dasharray: 2.4 1.6;
-  animation: build-star-ray-flow 6s linear infinite;
+  stroke-width: 0.28;
+  stroke: rgba(148, 163, 184, 0.24);
+  stroke-dasharray: 1.6 1.6;
 }
 
 .build-star-ray.node-success {
-  stroke: rgba(52, 211, 153, 0.7);
+  stroke: rgba(52, 211, 153, 0.42);
   stroke-dasharray: none;
 }
 
 .build-star-ray.node-running {
-  stroke: rgba(96, 165, 250, 0.95);
-  stroke-width: 0.62;
-  stroke-dasharray: 2 1.2;
-  animation: build-star-ray-flow 1.4s linear infinite;
+  stroke: rgba(96, 165, 250, 0.85);
+  stroke-width: 0.4;
+  stroke-dasharray: 2 1.4;
+  animation: build-star-ray-flow 1.8s linear infinite;
 }
 
 .build-star-ray.node-failed {
-  stroke: rgba(248, 113, 113, 0.8);
+  stroke: rgba(248, 113, 113, 0.65);
   stroke-dasharray: none;
 }
 
 .build-star-constellation {
-  stroke: rgba(148, 163, 184, 0.16);
-  stroke-width: 0.24;
-  stroke-dasharray: 1 2;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 0.18;
 }
 
 .build-star-core {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 136px;
-  height: 136px;
-  transform: translate(-50%, -50%) translateZ(26px);
-  transform-style: preserve-3d;
+  width: 132px;
+  height: 132px;
+  transform: translate(-50%, -50%) translateZ(20px);
   display: grid;
   place-items: center;
   z-index: 3;
@@ -220,176 +213,199 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   text-align: center;
   padding: 10px;
-  background: radial-gradient(circle at 35% 30%, rgba(30, 41, 59, 0.96), rgba(9, 13, 18, 0.98));
-  border: 1px solid rgba(110, 231, 183, 0.45);
-  box-shadow: 0 0 38px rgba(16, 185, 129, 0.24), inset 0 0 22px rgba(56, 189, 248, 0.18);
-  color: #e2e8f0;
+  background: #111418;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+}
+
+.build-star-core.job-success .build-star-core-body {
+  border-color: rgba(52, 211, 153, 0.4);
 }
 
 .build-star-core.job-active .build-star-core-body {
-  border-color: rgba(96, 165, 250, 0.65);
-  box-shadow: 0 0 46px rgba(59, 130, 246, 0.35), inset 0 0 24px rgba(96, 165, 250, 0.24);
-  animation: build-star-core-pulse 2.2s ease-in-out infinite;
+  border-color: rgba(96, 165, 250, 0.55);
 }
 
 .build-star-core.job-failed .build-star-core-body {
-  border-color: rgba(248, 113, 113, 0.65);
-  box-shadow: 0 0 42px rgba(239, 68, 68, 0.28), inset 0 0 22px rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.5);
 }
 
 .build-star-core-body strong {
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: capitalize;
+  line-height: 1.15;
 }
 
 .build-star-core-body small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
-  color: #94a3b8;
+  color: #8b949e;
 }
 
 .build-star-ring {
   position: absolute;
   border-radius: 999px;
-  border: 1px solid rgba(110, 231, 183, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 
 .build-star-ring-outer {
-  inset: -12px;
+  inset: -14px;
   border-style: dashed;
-  animation: build-star-orbit-x 11s linear infinite;
+  animation: build-star-spin 28s linear infinite;
 }
 
 .build-star-ring-inner {
   inset: -2px;
-  border-color: rgba(96, 165, 250, 0.32);
-  animation: build-star-orbit-y 8s linear infinite reverse;
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.build-star-core.job-active .build-star-ring-outer {
+  border-color: rgba(96, 165, 250, 0.35);
+  animation-duration: 12s;
+}
+
+/* Remove leftover horizontal-bus connector dots on star nodes */
+.build-star-node::before,
+.build-star-node::after {
+  display: none;
 }
 
 .build-star-node {
   position: absolute;
-  width: 176px;
+  width: 204px;
   min-height: 0;
-  padding: 10px 12px;
-  transform: translate(-50%, -50%) translateZ(18px);
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(17, 20, 24, 0.96);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  transform: translate(-50%, -50%);
   z-index: 4;
-  backdrop-filter: blur(8px);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  animation: build-star-float 5.2s ease-in-out infinite;
-  animation-delay: var(--star-delay, 0s);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.build-star-node.node-success {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.build-star-node.node-running {
+  border-color: rgba(96, 165, 250, 0.55);
+  background: rgba(18, 24, 34, 0.98);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(96, 165, 250, 0.16);
+}
+
+.build-star-node.node-failed {
+  border-color: rgba(248, 113, 113, 0.48);
 }
 
 .build-star-node:hover,
 .build-star-node.node-expanded {
-  z-index: 10;
-  transform: translate(-50%, -50%) translateZ(46px) scale(1.06);
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+  z-index: 12;
+  transform: translate(-50%, -50%) translateY(-2px) scale(1.03);
+  border-color: rgba(255, 255, 255, 0.26);
+  background: #161b22;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.58);
+}
+
+.build-star-node .build-flow-node-head {
+  gap: 8px;
+}
+
+.build-star-node .build-flow-node-index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #8b949e;
+}
+
+.build-star-node .build-flow-node-copy {
+  margin-top: 8px;
 }
 
 .build-star-node .build-flow-node-copy strong {
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #e6edf3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-@keyframes build-star-tilt {
-  0%, 100% {
-    transform: rotateX(10deg) rotateY(-6deg);
-  }
-  50% {
-    transform: rotateX(14deg) rotateY(6deg);
-  }
+.build-star-node .build-flow-node-foot {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
 }
 
-@keyframes build-star-orbit-x {
-  from {
-    transform: rotateX(68deg) rotateZ(0deg);
-  }
+.build-star-node .build-flow-node-foot time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8b949e;
+}
+
+@keyframes build-star-spin {
   to {
-    transform: rotateX(68deg) rotateZ(360deg);
-  }
-}
-
-@keyframes build-star-orbit-y {
-  from {
-    transform: rotateY(66deg) rotateZ(0deg);
-  }
-  to {
-    transform: rotateY(66deg) rotateZ(360deg);
-  }
-}
-
-@keyframes build-star-float {
-  0%, 100% {
-    margin-top: 0;
-  }
-  50% {
-    margin-top: -6px;
+    transform: rotate(360deg);
   }
 }
 
 @keyframes build-star-ray-flow {
   to {
-    stroke-dashoffset: -12;
+    stroke-dashoffset: -10;
   }
 }
 
-@keyframes build-star-core-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-@media (max-width: 760px) {
+/* Tablet & smaller laptops: switch cleanly to 2-column grid so cards never overlap */
+@media (max-width: 1024px) {
   .build-star-stage {
     min-height: 0;
-    perspective: none;
-    padding: 16px;
+    padding: 18px;
   }
 
   .build-star-scene {
     height: auto;
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
-    animation: none;
-    transform: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .build-star-rays {
+  .build-star-rays,
+  .build-star-ring {
     display: none;
   }
 
   .build-star-core {
+    grid-column: 1 / -1;
     position: relative;
     left: auto;
     top: auto;
     width: 100%;
     height: auto;
     transform: none;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .build-star-core-body {
     width: 100%;
     height: auto;
-    border-radius: 12px;
+    border-radius: 10px;
     flex-direction: row;
     justify-content: flex-start;
-    padding: 10px 12px;
+    gap: 10px;
+    padding: 12px 14px;
   }
 
-  .build-star-ring {
-    display: none;
+  .build-star-core-body small {
+    margin-left: auto;
   }
 
   .build-star-node {
@@ -398,11 +414,22 @@
     top: auto !important;
     width: 100%;
     transform: none;
-    animation: none;
   }
 
   .build-star-node:hover,
   .build-star-node.node-expanded {
-    transform: none;
+    transform: translateY(-1px);
+  }
+}
+
+/* Mobile: single-column list */
+@media (max-width: 640px) {
+  .build-star-stage {
+    padding: 14px;
+  }
+
+  .build-star-scene {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 }
