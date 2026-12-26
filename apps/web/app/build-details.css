@@ -164,7 +164,7 @@
 .build-flow-node::after { right: -6px; }
 .build-flow-node:hover { border-color: #4a5862; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0, 0, 0, .38); }
 .build-flow-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.build-flow-node.node-expanded { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(79, 209, 184, .18), 0 14px 32px rgba(0, 0, 0, .4); }
+.build-flow-node.node-expanded { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(192, 138, 91, .18), 0 14px 32px rgba(0, 0, 0, .4); }
 .build-flow-node-head { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; }
 .build-flow-node-head > svg { color: var(--subtle); }
 .build-flow-node-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: #20282e; color: var(--subtle); }
@@ -217,8 +217,8 @@
 .build-step-log-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 .build-step-log-copy { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid var(--border-soft); border-radius: 5px; color: var(--muted); background: rgba(255, 255, 255, .025); font-size: 9px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
 .build-step-log-copy svg { color: currentColor; }
-.build-step-log-copy:hover:not(:disabled) { border-color: rgba(82, 210, 185, .42); color: var(--accent); background: rgba(82, 210, 185, .07); }
-.build-step-log-copy.is-copied { border-color: rgba(82, 210, 185, .42); color: var(--accent); }
+.build-step-log-copy:hover:not(:disabled) { border-color: rgba(192, 138, 91, .42); color: var(--accent); background: rgba(192, 138, 91, .07); }
+.build-step-log-copy.is-copied { border-color: rgba(192, 138, 91, .42); color: var(--accent); }
 .build-step-log-copy:disabled { cursor: not-allowed; opacity: .42; }
 .build-step-log pre { max-height: 420px; margin: 0; padding: 13px 14px 16px; overflow: auto; color: #c6d0d9; font: 10px/1.65 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 .build-step-log-loading, .build-step-log-error { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 12px 14px; font-size: 10px; color: var(--muted); }

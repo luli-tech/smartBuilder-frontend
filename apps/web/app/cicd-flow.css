@@ -25,7 +25,7 @@
 .setup-steps { display: flex; flex-direction: column; }
 .setup-step { display: flex; align-items: flex-start; gap: 13px; padding: 19px 20px; border-bottom: 1px solid var(--border-soft); }
 .setup-step:last-child { border-bottom: 0; }
-.setup-step-number { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #1c2928; color: var(--accent); font-size: 10px; font-weight: 700; }
+.setup-step-number { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #261e18; color: var(--accent); font-size: 10px; font-weight: 700; }
 .setup-step > div { display: grid; gap: 6px; flex: 1; }
 .setup-step strong { font-size: 12px; }
 .setup-step p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
@@ -44,7 +44,7 @@
 .build-mode-option small { color: var(--muted); font-size: 9px; line-height: 1.45; }
 
 .github-account { display: flex; align-items: center; gap: 9px; width: min(100%, 330px); margin-top: 5px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); }
-.github-avatar { width: 29px; height: 29px; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: #1c2928; color: var(--accent); }
+.github-avatar { width: 29px; height: 29px; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: #261e18; color: var(--accent); }
 .github-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .github-account > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .github-account strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }

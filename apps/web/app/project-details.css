@@ -29,7 +29,7 @@
 .project-setup-list { display: flex; flex-direction: column; }
 .project-setup-list article { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 70px; padding: 14px 19px; border-bottom: 1px solid var(--border-soft); }
 .project-setup-list article:last-child { border-bottom: 0; }
-.project-setup-list article > span:first-child { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--accent); background: #1c2928; }
+.project-setup-list article > span:first-child { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--accent); background: #261e18; }
 .project-setup-list article > div { display: grid; gap: 5px; }
 .project-setup-list article strong { font-size: 11px; font-weight: 600; }
 .project-setup-list article p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
@@ -64,7 +64,7 @@
 .project-config-panel .release-config-grid { grid-template-columns: 1fr; padding: 12px; }
 .release-config-card { display: flex; flex-direction: column; gap: 15px; padding: 16px; border: 1px solid var(--border-soft); border-radius: 9px; background: var(--surface); }
 .release-config-heading { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; }
-.release-config-heading > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: #1c2928; }
+.release-config-heading > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: #261e18; }
 .release-config-heading h3 { margin: 0; font-size: 12px; }
 .release-config-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .release-status-row { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -77,7 +77,7 @@
 .release-subheading strong { font-size: 10px; }
 .release-subheading span { color: var(--muted); font-size: 9px; line-height: 1.5; }
 .release-save-button { align-self: flex-end; justify-content: center; }
-.release-security-note { display: flex; gap: 9px; align-items: flex-start; margin: 0 19px 18px; padding: 12px; border: 1px solid #24423f; border-radius: 8px; color: var(--muted); background: #172220; font-size: 9px; line-height: 1.55; }
+.release-security-note { display: flex; gap: 9px; align-items: flex-start; margin: 0 19px 18px; padding: 12px; border: 1px solid #473324; border-radius: 8px; color: var(--muted); background: #201914; font-size: 9px; line-height: 1.55; }
 .release-security-note svg { flex: 0 0 auto; color: var(--accent); }
 .release-publish-option { display: flex; gap: 11px; align-items: flex-start; padding: 13px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--surface-raised); cursor: pointer; }
 .release-publish-option input { margin-top: 2px; accent-color: var(--accent); }
