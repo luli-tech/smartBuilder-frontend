@@ -607,13 +607,15 @@ body {
 .main-area {
   margin-left: 236px;
   background: var(--shell-bg);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .topbar {
   height: 56px;
+  flex: 0 0 auto;
   background: var(--shell-bg);
   border-bottom: 0;
   padding: 0 18px 0 12px;
@@ -647,9 +649,24 @@ body {
   margin: 0 12px 12px 0;
   padding: 24px 28px 20px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: var(--canvas-bg);
   border: 1px solid var(--bento-border);
   border-radius: 16px;
+}
+
+.content-wrap::-webkit-scrollbar,
+.nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 /* Bento cards inside canvas */
@@ -856,6 +873,9 @@ body {
 @media (max-width: 760px) {
   .main-area {
     margin-left: 0;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .sidebar {
