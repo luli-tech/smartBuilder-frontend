@@ -271,41 +271,57 @@ export default function DashboardPage() {
   const firstName = user.name.split(' ')[0]
   return <div className="app-shell">
     <Sidebar active={active} user={user} workspace={workspace} onNavigate={navigate} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={signOut} />
-    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button></div></header>
+    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span className="breadcrumb-muted">Workspace</span><span className="breadcrumb-divider">/</span><span className="breadcrumb-current">{active}</span></div><div className="topbar-actions"><button className="search-trigger" onClick={() => navigate('Builds')}><Search size={15} /><span>Search builds...</span><kbd>⌘ K</kbd></button><span className="topbar-separator" /><button className="icon-button notification-button" onClick={() => navigate('Notifications')}><Bell size={17} /><i /></button><button className="help-button" onClick={() => navigate('Docs')}><CircleHelp size={17} /></button><button className="primary-button topbar-create-btn" onClick={() => navigate('New build')}><Plus size={14} /><span>Create</span></button></div></header>
       <div className="content-wrap"><div className="page-cache-entry" hidden={active !== 'Overview'}>
         <div className="ov-page">
-          <section className="ov-header">
-            <div className="ov-header-copy">
-              <div className="eyebrow"><span className="live-indicator" />WORKSPACE <span className="eyebrow-divider">/</span> {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}</div>
-              <h1>Good to see you, {firstName}</h1>
-              <p>Monitor builds, manage repositories, and ship releases from one place.</p>
-            </div>
-            <div className="ov-header-actions">
-              <button className="secondary-button" onClick={() => navigate('New project')}><Plus size={15} /> New project</button>
-              <button className="primary-button" onClick={() => navigate('New build')}><Zap size={14} fill="currentColor" /> Start a build</button>
-            </div>
-          </section>
+          <section className="ov-bento-row">
+            <article className="ov-bento-hero">
+              <div className="ov-bento-hero-top">
+                <div>
+                  <h1>Good to see you, {firstName}</h1>
+                  <p>Workspace overview · {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
+                </div>
+                <span className="ov-plan-pill">{workspace.plan}</span>
+              </div>
+              <div className="ov-bento-stats" aria-label="Workspace metrics">
+                <div className="ov-stat">
+                  <span className="ov-stat-label">Total builds</span>
+                  <strong className="ov-stat-value">{builds.length}</strong>
+                  <small>stored</small>
+                </div>
+                <div className="ov-stat">
+                  <span className="ov-stat-label">Success rate</span>
+                  <strong className="ov-stat-value">{successRate}<span>%</span></strong>
+                  <small>history</small>
+                </div>
+                <div className="ov-stat">
+                  <span className="ov-stat-label">Running now</span>
+                  <strong className="ov-stat-value">{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong>
+                  <small>active</small>
+                </div>
+                <div className="ov-stat">
+                  <span className="ov-stat-label">CI/CD ready</span>
+                  <strong className="ov-stat-value">{readyProjects.length}<span> / {workspace.projects.length}</span></strong>
+                  <small>projects</small>
+                </div>
+              </div>
+            </article>
 
-          <section className="ov-metrics" aria-label="Workspace metrics">
-            <article className="ov-metric">
-              <div className="ov-metric-head"><span>Total builds</span><Activity size={14} /></div>
-              <strong className="ov-metric-value">{builds.length}</strong>
-              <small>Stored in workspace</small>
-            </article>
-            <article className="ov-metric">
-              <div className="ov-metric-head"><span>Success rate</span><ShieldCheck size={14} /></div>
-              <strong className="ov-metric-value">{successRate}<span>%</span></strong>
-              <small>Across build history</small>
-            </article>
-            <article className="ov-metric">
-              <div className="ov-metric-head"><span>Running now</span><Clock3 size={14} /></div>
-              <strong className="ov-metric-value">{builds.filter((b) => b.status === 'Running' || b.status === 'Queued').length}</strong>
-              <small>Queued &amp; active runs</small>
-            </article>
-            <article className="ov-metric">
-              <div className="ov-metric-head"><span>CI/CD ready</span><Layers3 size={14} /></div>
-              <strong className="ov-metric-value">{readyProjects.length}<span> / {workspace.projects.length}</span></strong>
-              <small>Verified repositories</small>
+            <article className="ov-bento-launch">
+              <div className="ov-bento-launch-copy">
+                <h2>Ship a new build.</h2>
+                <p>Dispatch Android or iOS builds on your runner or SmartBuilder&apos;s.</p>
+              </div>
+              <div className="ov-bento-launch-bar">
+                <button type="button" className="ov-launch-input" onClick={() => navigate('Builds')}>
+                  <Search size={14} />
+                  <span>Jump to builds or logs…</span>
+                </button>
+                <div className="ov-launch-actions">
+                  <button className="secondary-button" onClick={() => navigate('New project')}><Plus size={14} /> Repo</button>
+                  <button className="primary-button" onClick={() => navigate('New build')}><Zap size={14} fill="currentColor" /> Build</button>
+                </div>
+              </div>
             </article>
           </section>
 
