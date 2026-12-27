@@ -1185,7 +1185,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     {error && !activePreview && <div className="build-details-error preview-page-error" role="alert"><AlertTriangle size={16} /><span>{error}</span></div>}
 
     {runnableArtifacts.length === 0 && previews.length === 0 ? <><SummaryTiles items={previewSummaryItems} /><section className="workspace-panel"><EmptyState icon={MonitorPlay} title="No preview-ready package yet" detail="Build an Android APK or an iOS Simulator app first. AAB and IPA store packages cannot run as interactive previews." action="View artifacts" onAction={() => onNavigate('Artifacts')} /></section></> : <>
-      {activePreview && <div className="preview-stage-heading"><div><span className="preview-platform-pill">Self-hosted {platformLabel}</span><h2>{activePreview.name}</h2><p>{previewProgressDescription}</p>{activePreview.session_expires_at && sessionActive && <small className="preview-session-meta">{activePreview.status} · Session expires {new Date(activePreview.session_expires_at).toLocaleString()}</small>}</div><div className="preview-stage-actions">{sessionActive ? <>{previewStatus === 'failed' && <button type="button" className="primary-button" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}{starting ? 'Starting fresh…' : 'Start fresh device'}</button>}<button type="button" className="secondary-button preview-stop-button" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={15} /> : <XCircle size={15} />}{stopping ? 'Stopping…' : 'Stop device'}</button></> : <button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : 'Start device'}</button>}</div></div>}
       <div className="preview-studio-layout">
       <aside className="preview-sidebar">
         <SummaryTiles items={previewSummaryItems} />
@@ -1216,7 +1215,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                 <div className="preview-device-toolbar">
                   <div className="preview-device-identity">
                     <span className={`preview-device-state ${previewStatus === 'failed' ? 'preview-device-state-failed' : sessionRunning ? 'preview-device-state-live' : 'preview-device-state-pending'}`} />
-                    <span><strong>Live {deviceLabel}</strong><small>{activePreview.status}</small></span>
+                    <span><strong>{activePreview.name}</strong><small>{activePreview.status}{activePreview.session_expires_at ? ` · Expires ${new Date(activePreview.session_expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</small></span>
                   </div>
                   <div className="preview-device-toolbar-actions">
                     <div className="preview-device-zoom" role="group" aria-label="Device zoom">
@@ -1224,8 +1223,10 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                       <button type="button" className="preview-device-zoom-reset" onClick={() => setViewerZoom(1)} title="Reset zoom">{Math.round(viewerZoom * 100)}%</button>
                       <button type="button" onClick={() => setViewerZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))} disabled={viewerZoom >= 2} aria-label="Zoom in">+</button>
                     </div>
-                    <button type="button" className="preview-device-reconnect" onClick={reconnectViewer} disabled={viewerLoading} title="Reconnect the live display without restarting Android">{viewerLoading ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}<span>{viewerLoading ? 'Connecting…' : 'Reconnect display'}</span></button>
-                    <a className="preview-device-open" href={liveDeviceURL(activePreview.embed_url)} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
+                    <button type="button" className="preview-device-reconnect" onClick={reconnectViewer} disabled={viewerLoading} title="Reconnect the live display without restarting Android">{viewerLoading ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}<span>{viewerLoading ? 'Connecting…' : 'Reconnect'}</span></button>
+                    <a className="preview-device-open" href={liveDeviceURL(activePreview.embed_url)} target="_blank" rel="noreferrer" title="Open full screen"><ExternalLink size={14} /><span>Full screen</span></a>
+                    {previewStatus === 'failed' && <button type="button" className="primary-button preview-toolbar-btn" onClick={restartDevice} disabled={starting || stopping}>{starting ? <LoaderCircle className="auth-spinner" size={13} /> : <RefreshCw size={13} />}{starting ? 'Restarting…' : 'Restart'}</button>}
+                    <button type="button" className="secondary-button preview-stop-button preview-toolbar-btn" onClick={stopDevice} disabled={stopping || starting}>{stopping ? <LoaderCircle className="auth-spinner" size={13} /> : <XCircle size={13} />}<span>{stopping ? 'Stopping…' : 'Stop'}</span></button>
                   </div>
                 </div>
                 <div className="preview-device-viewport">

@@ -490,6 +490,14 @@
   border-color: color-mix(in srgb, #ff6570 38%, var(--border, #293138));
 }
 
+.preview-toolbar-btn {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 11px;
+  font-size: 10px;
+  gap: 6px;
+}
+
 .preview-platform-pill {
   display: inline-flex;
   padding: 4px 7px;
