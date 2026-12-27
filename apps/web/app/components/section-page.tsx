@@ -58,8 +58,9 @@ function liveDeviceURL(src: string, reloadKey?: number) {
   }
 }
 
-const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src, reloadKey, onLoad, onError }: { title: string; src: string; reloadKey: number; onLoad: () => void; onError: () => void }) {
-  return <iframe key={reloadKey} title={title} src={liveDeviceURL(src, reloadKey)} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen onLoad={onLoad} onError={onError} />
+const LiveDeviceFrame = memo(function LiveDeviceFrame({ title, src, reloadKey, zoom, onLoad, onError }: { title: string; src: string; reloadKey: number; zoom: number; onLoad: () => void; onError: () => void }) {
+  const style = zoom > 1 ? { transform: `scale(${zoom})`, transformOrigin: '28% 43%' } : undefined
+  return <iframe key={reloadKey} title={title} src={liveDeviceURL(src, reloadKey)} style={style} allow="clipboard-read; clipboard-write; fullscreen" allowFullScreen onLoad={onLoad} onError={onError} />
 })
 
 const defaultToolchain: Toolchain = {
@@ -939,6 +940,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const [logsError, setLogsError] = useState('')
   const [viewerReloadKey, setViewerReloadKey] = useState(0)
   const [viewerLoading, setViewerLoading] = useState(false)
+  const [viewerZoom, setViewerZoom] = useState(1.25)
   const safeSessionLogs = normalizePreviewSessionLogs(sessionLogs)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
@@ -1214,12 +1216,17 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                   <span><strong>Live {deviceLabel}</strong><small>{activePreview.status}</small></span>
                 </div>
                 <div className="preview-device-toolbar-actions">
+                  <div className="preview-device-zoom" role="group" aria-label="Device zoom">
+                    <button type="button" onClick={() => setViewerZoom((z) => Math.max(1, Number((z - 0.15).toFixed(2))))} disabled={viewerZoom <= 1} aria-label="Zoom out">−</button>
+                    <button type="button" className="preview-device-zoom-reset" onClick={() => setViewerZoom(1)} title="Reset zoom">{Math.round(viewerZoom * 100)}%</button>
+                    <button type="button" onClick={() => setViewerZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))} disabled={viewerZoom >= 2} aria-label="Zoom in">+</button>
+                  </div>
                   <button type="button" className="preview-device-reconnect" onClick={reconnectViewer} disabled={viewerLoading} title="Reconnect the live display without restarting Android">{viewerLoading ? <LoaderCircle className="auth-spinner" size={14} /> : <RefreshCw size={14} />}<span>{viewerLoading ? 'Connecting…' : 'Reconnect display'}</span></button>
                   <a className="preview-device-open" href={liveDeviceURL(activePreview.embed_url)} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>Open full screen</span></a>
                 </div>
               </div>
               <div className="preview-device-viewport">
-                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} onLoad={() => setViewerLoading(false)} onError={() => { setViewerLoading(false); setError(`Could not connect to the live ${deviceLabel} display. Reconnect the display or restart the device.`) }} />
+                <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} zoom={viewerZoom} onLoad={() => setViewerLoading(false)} onError={() => { setViewerLoading(false); setError(`Could not connect to the live ${deviceLabel} display. Reconnect the display or restart the device.`) }} />
                 {viewerLoading && <div className="preview-device-reconnecting" role="status"><LoaderCircle className="auth-spinner" size={18} /><span>Reconnecting to the running {deviceLabel}…</span></div>}
               </div>
             </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}

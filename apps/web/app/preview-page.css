@@ -591,8 +591,49 @@
 
 .preview-device-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.preview-device-zoom {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--border, #303941);
+  border-radius: 7px;
+  background: var(--page, #0f1418);
+}
+
+.preview-device-zoom button {
+  height: 100%;
+  min-width: 28px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #87959e);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-device-zoom button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #c08a5b) 10%, transparent);
+  color: var(--text, #eef4f2);
+}
+
+.preview-device-zoom button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.preview-device-zoom .preview-device-zoom-reset {
+  min-width: 48px;
+  border-inline: 1px solid var(--border, #303941);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .preview-device-reconnect {
@@ -625,13 +666,13 @@
   position: relative;
   width: 100%;
   max-width: 100%;
-  min-height: 380px;
-  height: clamp(420px, 70vh, 780px);
+  min-height: 520px;
+  height: clamp(560px, 82vh, 920px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border, #303941) 86%, white 4%);
-  border-radius: 14px;
-  background: #050708;
-  box-shadow: 0 22px 70px rgb(0 0 0 / 28%);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .preview-device-viewport iframe {
@@ -641,7 +682,8 @@
   height: 100%;
   display: block;
   border: 0;
-  background: #050708;
+  background: #000;
+  transition: transform .15s ease-out;
 }
 
 .preview-device-reconnecting {
