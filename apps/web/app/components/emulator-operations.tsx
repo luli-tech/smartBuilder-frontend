@@ -52,11 +52,17 @@ export function EmulatorOperations({ onNotice }: Props) {
     if (quiet) setRefreshing(true)
     else setLoading(true)
     try {
-      const [diagnosticsResult, hostResult] = await Promise.allSettled([
-        backend.adminEmulator(),
-        backend.adminEmulatorHost(),
-      ])
-      if (hostResult.status === 'fulfilled') setHost(hostResult.value)
+      const hostResult = await Promise.allSettled([backend.adminEmulatorHost()]).then(([result]) => result)
+      const hostValue = hostResult.status === 'fulfilled' ? hostResult.value : null
+      if (hostValue) setHost(hostValue)
+
+      if (hostValue && !hostValue.ready && hostValue.configured) {
+        setData(null)
+        setError('')
+        return
+      }
+
+      const diagnosticsResult = await Promise.allSettled([backend.adminEmulator()]).then(([result]) => result)
       if (diagnosticsResult.status === 'fulfilled') {
         setData(diagnosticsResult.value)
         setError('')
