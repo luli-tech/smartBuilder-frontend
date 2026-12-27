@@ -467,7 +467,7 @@ export default function DashboardPage() {
           </section>
         </div>
       </div>
-      {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className="page-cache-entry" hidden={active !== page} key={page}>
+      {visitedPages.filter((page) => page !== 'Overview').map((page) => <div className={`page-cache-entry${page === 'Previews' ? ' page-cache-entry-persistent' : ''}`} hidden={active !== page} key={page}>
         {['Admin', 'Emulator operations'].includes(page) && user.role === 'admin'
           ? <AdminDashboard currentUser={user} onNotice={showNotice} initialView={page === 'Emulator operations' ? 'emulator' : 'people'} onViewChange={(view) => navigate(view === 'emulator' ? 'Emulator operations' : 'Admin')} />
           : <SectionPage active={page} workspace={workspace} selectedBuildID={selectedBuildID} selectedProjectID={selectedProjectID} onOpenBuild={openBuild} onOpenProject={openProject} onNavigate={navigate} onWorkspaceChange={updateWorkspace} onNotice={showNotice} isAdmin={user.role === 'admin'} isPageVisible={active === page} />}

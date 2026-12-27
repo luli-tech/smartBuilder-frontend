@@ -940,7 +940,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const [viewerReloadKey, setViewerReloadKey] = useState(0)
   const [viewerLoading, setViewerLoading] = useState(false)
   const safeSessionLogs = normalizePreviewSessionLogs(sessionLogs)
-  const pageWasVisible = useRef(isPageVisible)
   const activePreview = previews.find((preview) => preview.id === selectedPreviewID) ?? previews[0]
   const selectedArtifact = runnableArtifacts.find((artifact) => artifact.id === selectedArtifactID)
   const matchingScreenshotArtifact = selectedArtifact && artifacts.find((artifact) => artifact.status === 'Ready' && artifact.kind === 'iOS Screenshot' && artifact.project_id === selectedArtifact.project_id && artifact.build_id === selectedArtifact.build_id)
@@ -998,19 +997,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
     setLogsError('')
     setSessionLogs({ events: [], device: [] })
   }, [activePreview?.id])
-
-  useEffect(() => {
-    if (isPageVisible && !pageWasVisible.current && sessionActive) reconnectViewer()
-    pageWasVisible.current = isPageVisible
-  }, [isPageVisible, sessionActive])
-
-  useEffect(() => {
-    const reconnectWhenTabReturns = () => {
-      if (document.visibilityState === 'visible' && isPageVisible && sessionActive) reconnectViewer()
-    }
-    document.addEventListener('visibilitychange', reconnectWhenTabReturns)
-    return () => document.removeEventListener('visibilitychange', reconnectWhenTabReturns)
-  }, [isPageVisible, sessionActive])
 
   useEffect(() => {
     if (!previewPendingDelete) return

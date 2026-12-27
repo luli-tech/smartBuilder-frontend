@@ -1,3 +1,14 @@
+.page-cache-entry-persistent[hidden] {
+  display: block;
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
 .preview-studio-layout {
   display: grid;
   width: 100%;
