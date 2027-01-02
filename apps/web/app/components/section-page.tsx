@@ -948,15 +948,20 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const matchingScreenshotArtifact = selectedArtifact && artifacts.find((artifact) => artifact.status === 'Ready' && artifact.kind === 'iOS Screenshot' && artifact.project_id === selectedArtifact.project_id && artifact.build_id === selectedArtifact.build_id)
   const buildScreenshot = selectedArtifact?.downloads.find((download) => download.kind === 'Screenshot') ?? matchingScreenshotArtifact?.downloads.find((download) => download.kind === 'Screenshot')
   const previewPlatform = activePreview?.platform ?? (selectedArtifact?.kind === 'iOS Simulator' ? 'ios' : 'android')
+  const apksimPreview = activePreview?.provider === 'apksim'
   const platformLabel = previewPlatform === 'ios' ? 'iOS' : 'Android'
   const packageLabel = previewPlatform === 'ios' ? 'iOS app' : 'APK'
   const deviceLabel = previewPlatform === 'ios' ? 'iPhone Simulator' : 'Android device'
-  const slotOwnerPreview = previews.find((preview) => preview.platform === previewPlatform && Boolean(preview.session_id && preview.embed_url))
+  const providerLabel = apksimPreview ? 'APKSim preview' : previewPlatform === 'ios' ? 'macOS simulator host' : 'KVM emulator'
+  const slotOwnerPreview = previews.find((preview) => preview.platform === previewPlatform && Boolean(preview.session_id))
   const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
   const previewStatus = (activePreview?.status ?? '').toLowerCase()
   const previewError = error || activePreview?.error || ''
-  const hostUnavailable = previewPlatform === 'android' && /session does not exist|preview host|codespace|emulator returned (404|502|503|504)|could not reach (the )?emulator|connection refused/i.test(previewError)
-  const sessionActive = Boolean(activePreview?.session_id && activePreview.embed_url)
+  const hostUnavailable = !apksimPreview && previewPlatform === 'android' && /session does not exist|preview host|codespace|emulator returned (404|502|503|504)|could not reach (the )?emulator|connection refused/i.test(previewError)
+  // APKSim creates the browser embed URL after the asynchronous APK upload.
+  // Keep polling as soon as a session ID exists so the viewer appears without
+  // asking the user to start the device a second time.
+  const sessionActive = Boolean(activePreview?.session_id && (activePreview.embed_url || apksimPreview))
   const sessionRunning = previewStatus === 'running' && sessionActive
   const sessionPending = sessionActive && ['booting', 'waiting for android', 'waiting for ios', 'device ready', 'preparing app', 'downloading apk', 'uploading apk', 'downloading ios app', 'uploading ios app', 'installing app'].includes(previewStatus)
   const previewProgressDescription = slotOccupiedByOther
@@ -1057,6 +1062,10 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   }, hostStarting ? 5000 : null, { immediate: false })
 
   async function startPreviewHost() {
+    if (apksimPreview) {
+      setError('This preview uses APKSim. The Codespace preview host is not required.')
+      return
+    }
     setHostStarting(true)
     setError('')
     try {
@@ -1233,7 +1242,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
                   <LiveDeviceFrame title={`${activePreview.name} live ${deviceLabel}`} src={activePreview.embed_url} reloadKey={viewerReloadKey} zoom={viewerZoom} onLoad={() => setViewerLoading(false)} onError={() => { setViewerLoading(false); setError(`Could not connect to the live ${deviceLabel} display. Reconnect the display or restart the device.`) }} />
                   {viewerLoading && <div className="preview-device-reconnecting" role="status"><LoaderCircle className="auth-spinner" size={18} /><span>Reconnecting to the running {deviceLabel}…</span></div>}
                 </div>
-              </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{previewPlatform === 'ios' ? 'macOS simulator host ready' : 'KVM emulator ready'}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
+              </div> : <div className="preview-device-fallback"><span className="preview-device-fallback-icon"><MonitorPlay size={24} /></span><span className="preview-platform-pill">{providerLabel}</span><h3>{slotOccupiedByOther ? `${deviceLabel} is in use` : sessionActive ? 'Preparing preview device' : 'Device is currently stopped'}</h3><p>{slotOccupiedByOther ? `${slotOwnerPreview?.name} owns the available ${platformLabel} simulator slot. Stop that device before starting this preview.` : sessionActive ? `The ${providerLabel} is preparing the ${packageLabel}. The live screen will appear automatically when it is ready.` : `Start the ${deviceLabel}. Its screen will appear first, then SmartBuilder will transfer, install, and launch the ${packageLabel}.`}</p><button type="button" className="primary-button" onClick={startDevice} disabled={starting || sessionActive || slotOccupiedByOther} title={slotOccupiedByOther ? `${slotOwnerPreview?.name} is using the ${deviceLabel}` : undefined}>{starting || sessionActive ? <LoaderCircle className="auth-spinner" size={15} /> : <Play size={15} />}{starting ? 'Starting device…' : sessionActive ? 'Preparing device…' : slotOccupiedByOther ? 'Device in use' : `Start ${deviceLabel}`}</button><small>{slotOccupiedByOther ? 'Select the active preview to stop its device.' : apksimPreview ? 'APKSim runs remotely and does not use the Codespace preview host.' : 'The simulator consumes host resources only while this session is active.'}</small></div>}
             </div>
             <section className="preview-log-panel" aria-label={`${platformLabel} device logs`}>
               <div className="preview-log-heading"><div><span className="preview-log-icon"><Terminal size={16} /></span><span><strong>Device logs</strong><small>{platformLabel} lifecycle & output</small></span></div>{sessionActive && <span className="preview-log-live"><i />Live</span>}</div>
@@ -1253,7 +1262,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
               {logsError && <div className="preview-log-warning"><AlertTriangle size={14} /><span>{logsError}</span></div>}
             </section>
           </div>
-          {sessionRunning && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
+          {sessionRunning && !apksimPreview && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
           {previewError && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{previewError}</span>{isAdmin && hostUnavailable && <button type="button" className="preview-host-recovery" onClick={() => void startPreviewHost()} disabled={hostStarting}>{hostStarting ? <LoaderCircle className="auth-spinner" size={14} /> : <CloudCog size={14} />}{hostStarting ? 'Starting preview host…' : 'Start preview host'}</button>}</div>}
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
           {(buildScreenshot || activePreview.screenshots.length > 0) ? <div className="preview-gallery">{buildScreenshot && <figure><a href={buildScreenshot.url} target="_blank" rel="noreferrer"><img src={buildScreenshot.url} alt="iOS app launch screenshot from the build" loading="lazy" /></a><figcaption><strong>Build launch screen</strong><small>Captured during the macOS build</small></figcaption></figure>}{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
