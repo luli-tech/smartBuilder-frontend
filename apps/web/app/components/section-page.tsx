@@ -2,7 +2,7 @@
 
 import { Component, FormEvent, Fragment, memo, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowLeft, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, CloudCog, Copy, ExternalLink,
+  Activity, AlertTriangle, ArrowLeft, ArrowRight, Box, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp, Clock3, Copy, ExternalLink,
   Code2, Download, FileArchive, GitBranch, GitCommitHorizontal, KeyRound, Layers3, LoaderCircle, MinusCircle, Plus, Search,
   MonitorPlay, Play, RefreshCw, Rocket, Settings2, ShieldCheck, Smartphone, Store, Terminal, Trash2, UploadCloud, Users, XCircle, Zap,
 } from 'lucide-react'
@@ -919,7 +919,7 @@ function Artifacts({ workspace, onNavigate, onWorkspaceChange, onNotice }: Props
   </>
 }
 
-function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isAdmin, isPageVisible = true }: Props) {
+function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isPageVisible = true }: Props) {
   const normalizedWorkspace = normalizeWorkspace(workspace)
   const artifacts = normalizedWorkspace.artifacts
   const previews = normalizedWorkspace.previews
@@ -935,7 +935,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const [deleteError, setDeleteError] = useState('')
   const [capturing, setCapturing] = useState(false)
   const [error, setError] = useState('')
-  const [hostStarting, setHostStarting] = useState(false)
   const [sessionLogs, setSessionLogs] = useState<PreviewSessionLogs>({ events: [], device: [] })
   const [logsError, setLogsError] = useState('')
   const [viewerReloadKey, setViewerReloadKey] = useState(0)
@@ -957,7 +956,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
   const slotOccupiedByOther = Boolean(slotOwnerPreview && activePreview && slotOwnerPreview.id !== activePreview.id)
   const previewStatus = (activePreview?.status ?? '').toLowerCase()
   const previewError = error || activePreview?.error || ''
-  const hostUnavailable = !apksimPreview && previewPlatform === 'android' && /session does not exist|preview host|codespace|emulator returned (404|502|503|504)|could not reach (the )?emulator|connection refused/i.test(previewError)
   // APKSim creates the browser embed URL after the asynchronous APK upload.
   // Keep polling as soon as a session ID exists so the viewer appears without
   // asking the user to start the device a second time.
@@ -1045,42 +1043,6 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
       setLogsError(requestError instanceof Error ? requestError.message : 'Could not load device logs.')
     }
   }, activePreview?.id && sessionActive ? 5000 : null)
-
-  useVisiblePolling(async () => {
-    if (!hostStarting) return
-    try {
-      const status = await backend.adminEmulatorHost()
-      if (status.ready) {
-        setHostStarting(false)
-        setError('')
-        onNotice('The Android preview host is ready. You can start the device now.')
-      }
-    } catch {
-      // The Codespace and backend port can be briefly unreachable while waking.
-      // Keep polling until the lifecycle endpoint reports that the host is ready.
-    }
-  }, hostStarting ? 5000 : null, { immediate: false })
-
-  async function startPreviewHost() {
-    if (apksimPreview) {
-      setError('This preview uses APKSim. The Codespace preview host is not required.')
-      return
-    }
-    setHostStarting(true)
-    setError('')
-    try {
-      const status = await backend.startAdminEmulatorHost()
-      if (status.ready) {
-        setHostStarting(false)
-        onNotice('The Android preview host is already ready. You can start the device now.')
-        return
-      }
-      onNotice(status.message || 'The preview Codespace is waking. Emulator services will start automatically.')
-    } catch (requestError) {
-      setHostStarting(false)
-      setError(requestError instanceof Error ? requestError.message : 'Could not start the Android preview host.')
-    }
-  }
 
   async function createPreview() {
     if (!selectedArtifactID) return
@@ -1263,7 +1225,7 @@ function PreviewStudio({ workspace, onNavigate, onWorkspaceChange, onNotice, isA
             </section>
           </div>
           {sessionRunning && !apksimPreview && <div className="preview-capture-bar"><label>Screenshot name<input value={screenshotName} maxLength={80} onChange={(event) => setScreenshotName(event.target.value)} placeholder="e.g. Sign in" /></label><button type="button" className="secondary-button" onClick={captureScreenshot} disabled={capturing}>{capturing ? <LoaderCircle className="auth-spinner" size={14} /> : <Camera size={14} />}{capturing ? 'Capturing…' : 'Capture screen'}</button></div>}
-          {previewError && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{previewError}</span>{isAdmin && hostUnavailable && <button type="button" className="preview-host-recovery" onClick={() => void startPreviewHost()} disabled={hostStarting}>{hostStarting ? <LoaderCircle className="auth-spinner" size={14} /> : <CloudCog size={14} />}{hostStarting ? 'Starting preview host…' : 'Start preview host'}</button>}</div>}
+          {previewError && <div className="build-details-error preview-error" role="alert"><AlertTriangle size={16} /><span>{previewError}</span></div>}
           <div className="preview-gallery-heading"><div><h3>Screen gallery</h3><p>Navigate to every important page and capture it here.</p></div><span>{activePreview.screenshots.length} / 12</span></div>
           {(buildScreenshot || activePreview.screenshots.length > 0) ? <div className="preview-gallery">{buildScreenshot && <figure><a href={buildScreenshot.url} target="_blank" rel="noreferrer"><img src={buildScreenshot.url} alt="iOS app launch screenshot from the build" loading="lazy" /></a><figcaption><strong>Build launch screen</strong><small>Captured during the macOS build</small></figcaption></figure>}{activePreview.screenshots.map((screenshot) => <figure key={screenshot.id}><a href={screenshot.url} target="_blank" rel="noreferrer"><img src={screenshot.url} alt={`${screenshot.name} app screenshot`} loading="lazy" /></a><figcaption><strong>{screenshot.name}</strong><small>{new Date(screenshot.created_at).toLocaleString()}</small></figcaption></figure>)}</div> : <div className="preview-gallery-empty"><Camera size={20} /><strong>No screenshots yet</strong><p>Start the device, open a screen, name it, and choose Capture screen.</p></div>}
         </> : buildScreenshot ? <div className="preview-stage-empty preview-build-screenshot"><div className="preview-build-screenshot-heading"><MonitorPlay size={22} /><span><strong>Build screenshot</strong><small>Static launch screen from the temporary macOS build runner</small></span></div><img src={buildScreenshot.url} alt="iOS app launch screenshot" /><p>This screenshot is available without a persistent Mac preview host. Create a preview and start a device for an interactive session.</p></div> : <div className="preview-stage-empty"><MonitorPlay size={24} /><strong>Select or create a preview</strong><p>Your interactive phone and captured screens will appear here.</p></div>}
